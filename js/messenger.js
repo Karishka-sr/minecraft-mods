@@ -178,8 +178,8 @@ function tgChatById(id) {
 function tgOpen(id) {
   const chat = tgChatById(id);
   if (!chat) return;
-  $("#vk-pane").hidden = true;
-  $("#tg-chat").hidden = false;
+  if ($("#vk-pane")) $("#vk-pane").hidden = true;
+  if ($("#tg-chat")) $("#tg-chat").hidden = false;
   tgMarkFolder(TG.filter);
   TG.current = id;
   TG.seen[id] = Date.now();
@@ -446,13 +446,13 @@ function closeLightbox() {
 
 /* ---------- Вкладка «Лента» внутри MineGram ---------- */
 function tgMarkFolder(f) {
-  $("#tg-folders").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.f === f));
+  ($("#tg-folders")?.querySelectorAll("button") || []).forEach((x) => x.classList.toggle("active", x.dataset.f === f));
 }
 
 function vkOpen(tab) {
   if (tab === "feed" || tab === "photos") VK.tab = tab;
-  $("#tg-chat").hidden = true;
-  $("#vk-pane").hidden = false;
+  if ($("#tg-chat")) $("#tg-chat").hidden = true;
+  if ($("#vk-pane")) $("#vk-pane").hidden = false;
   $("#tg-app").classList.add("chat-open");
   tgMarkFolder("feed");
   document.querySelectorAll(".vk-nav").forEach((x) => x.classList.toggle("active", x.dataset.tab === VK.tab));
@@ -464,19 +464,24 @@ function vkOpen(tab) {
 }
 
 /* ---------- Инициализация ---------- */
+function on(sel, ev, fn) {
+  const el = $(sel);
+  if (el) el.addEventListener(ev, fn);
+}
+
 document.addEventListener("DOMContentLoaded", () => {
   paintMe();
 
-  $("#tg-chat").hidden = false;
-  $("#vk-pane").hidden = true;
-  $("#msng-name").addEventListener("click", changeName);
+  if ($("#tg-chat")) $("#tg-chat").hidden = false;
+  if ($("#vk-pane")) $("#vk-pane").hidden = true;
+  on("#msng-name", "click", changeName);
 
   // Чаты MineGram
-  $("#tg-search").addEventListener("input", (e) => {
+  on("#tg-search", "input", (e) => {
     TG.search = e.target.value;
     tgRenderList();
   });
-  $("#tg-folders").querySelectorAll("button").forEach((b) =>
+  ($("#tg-folders")?.querySelectorAll("button") || []).forEach((b) =>
     b.addEventListener("click", () => {
       if (b.dataset.f === "feed") {
         vkOpen();
@@ -484,28 +489,28 @@ document.addEventListener("DOMContentLoaded", () => {
       }
       TG.filter = b.dataset.f;
       tgMarkFolder(TG.filter);
-      $("#vk-pane").hidden = true;
-      $("#tg-chat").hidden = false;
-      $("#tg-app").classList.remove("chat-open");
+      if ($("#vk-pane")) $("#vk-pane").hidden = true;
+      if ($("#tg-chat")) $("#tg-chat").hidden = false;
+      $("#tg-app")?.classList.remove("chat-open");
       tgRenderList();
     })
   );
-  $("#vk-back").addEventListener("click", () => {
-    $("#tg-app").classList.remove("chat-open");
-    $("#vk-pane").hidden = true;
-    $("#tg-chat").hidden = false;
+  on("#vk-back", "click", () => {
+    $("#tg-app")?.classList.remove("chat-open");
+    if ($("#vk-pane")) $("#vk-pane").hidden = true;
+    if ($("#tg-chat")) $("#tg-chat").hidden = false;
     tgMarkFolder(TG.filter);
     tgRenderList();
   });
-  $("#tg-form").addEventListener("submit", tgSend);
-  $("#tg-back").addEventListener("click", () => {
-    $("#tg-app").classList.remove("chat-open");
+  on("#tg-form", "submit", tgSend);
+  on("#tg-back", "click", () => {
+    $("#tg-app")?.classList.remove("chat-open");
     TG.current = null;
     clearInterval(TG.timer);
     tgRenderList();
   });
 
-  // VK
+  // Лента
   document.querySelectorAll(".vk-nav").forEach((b) =>
     b.addEventListener("click", () => {
       VK.tab = b.dataset.tab;
@@ -513,7 +518,7 @@ document.addEventListener("DOMContentLoaded", () => {
       vkRender();
     })
   );
-  $("#vk-feed").addEventListener("click", (e) => {
+  on("#vk-feed", "click", (e) => {
     const likeBtn = e.target.closest("[data-like]");
     if (likeBtn) {
       vkLike(likeBtn.dataset.like);
@@ -522,14 +527,15 @@ document.addEventListener("DOMContentLoaded", () => {
     const media = e.target.closest(".vk-post-media");
     if (media) openLightbox(media.dataset.full, media.dataset.cap, media.dataset.author);
   });
-  $("#vk-photos").addEventListener("click", (e) => {
+  on("#vk-photos", "click", (e) => {
     const card = e.target.closest(".vk-photo");
     if (card) openLightbox(card.dataset.full, card.dataset.cap, card.dataset.author);
   });
-  $("#vk-file").addEventListener("change", (e) => {
+  on("#vk-file", "change", (e) => {
     const f = e.target.files[0] || null;
     VK.file = f;
     const prev = $("#vk-preview");
+    if (!prev) return;
     if (f) {
       prev.src = URL.createObjectURL(f);
       prev.hidden = false;
@@ -538,11 +544,11 @@ document.addEventListener("DOMContentLoaded", () => {
       prev.removeAttribute("src");
     }
   });
-  $("#vk-publish").addEventListener("click", vkPublish);
+  on("#vk-publish", "click", vkPublish);
 
   // Lightbox
-  $("#lightbox-close").addEventListener("click", closeLightbox);
-  $("#lightbox").addEventListener("click", (e) => {
+  on("#lightbox-close", "click", closeLightbox);
+  on("#lightbox", "click", (e) => {
     if (e.target === $("#lightbox")) closeLightbox();
   });
   document.addEventListener("keydown", (e) => {
