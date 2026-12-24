@@ -66,6 +66,16 @@ document.addEventListener("DOMContentLoaded", () => {
   const fileInput = $("#f-file");
   const shotsInput = $("#f-shots");
 
+  // Ник из входа через Telegram подставляем в поле «Автор»
+  const applyAuthNick = () => {
+    const nick = window.MCAuth && MCAuth.nick && MCAuth.nick();
+    const input = $("#f-author");
+    if (nick && input && !input.value.trim()) input.value = nick;
+    if (nick && input) input.placeholder = nick;
+  };
+  applyAuthNick();
+  window.addEventListener("mc-auth", applyAuthNick);
+
   fileInput.addEventListener("change", () => {
     const f = fileInput.files[0];
     const out = $("#file-chosen");
@@ -163,6 +173,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "ok"
       );
       toast("Проект опубликован!");
+      if (window.MCFX && MCFX.confetti) MCFX.confetti();
       $("#submit-form").reset();
       $("#file-chosen").textContent = "";
       $("#shots-preview").innerHTML = "";

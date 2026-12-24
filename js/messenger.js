@@ -35,7 +35,19 @@ function toast(msg) {
 }
 
 /* ---------- Имя пользователя ---------- */
+function myUid() {
+  return (window.MCAuth && MCAuth.uid && MCAuth.uid()) || "";
+}
+function authorAva(uid) {
+  if (!uid) return "";
+  return `<span class="u-ava-sm" style="background-image:url('${API}/api/avatar?id=${encodeURIComponent(uid)}')"></span>`;
+}
+function authUser() {
+  return (window.MCAuth && MCAuth.user) || null;
+}
 function getMe() {
+  const u = authUser();
+  if (u && u.nick) return u.nick;
   return localStorage.getItem("msng_name") || "";
 }
 function setMe(name) {
@@ -46,18 +58,35 @@ function setMe(name) {
 }
 function paintMe() {
   const me = getMe() || "Гость";
+  const u = authUser();
   const btn = $("#msng-name");
-  if (btn) btn.textContent = "👤 " + me;
+  if (btn) {
+    if (u) {
+      btn.innerHTML = (u.avatar ? `<img class="msng-ava" src="${esc(u.avatar)}" alt="" />` : "👤 ") + esc(me);
+      btn.title = "Аккаунт Telegram: " + me;
+    } else {
+      btn.textContent = "👤 " + me;
+      btn.title = "Нажми, чтобы сменить имя или войти через Telegram";
+    }
+  }
   const av = $("#vk-comp-avatar");
   if (av) av.textContent = me.charAt(0).toUpperCase();
 }
 function askName() {
+  const u = authUser();
+  if (u && u.nick) return u.nick;
   const cur = getMe();
   if (cur) return cur;
   const v = window.prompt("Как тебя зовут? (ник для чатов и постов)", "Гость");
   return setMe(v);
 }
 function changeName() {
+  const u = authUser();
+  if (u) {
+    if (window.MCAuth) MCAuth.open();
+    else toast("Ты вошёл как " + u.nick);
+    return;
+  }
   const v = window.prompt("Твоё имя в мессенджере:", getMe() || "Гость");
   if (v !== null) {
     setMe(v);
@@ -206,7 +235,7 @@ function tgOpen(id) {
 function tgCommentHTML(c) {
   return `<div class="tg-comment">
     <div class="tg-comment-head">
-      <span class="tg-comment-author">${esc(c.author)}</span>
+      ${authorAva(c.uid)}<span class="tg-comment-author">${esc(c.author)}</span>
       <span class="tg-comment-time">${timeStr(c.ts)}</span>
     </div>
     <div class="tg-comment-text">${esc(c.text)}</div>
@@ -313,7 +342,7 @@ async function tgSendComment(form) {
     const res = await fetch(API + "/api/tg/comments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat: chatId, msg: msgId, author: me, text }),
+      body: JSON.stringify({ chat: chatId, msg: msgId, author: me, uid: myUid(), text }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "error");
@@ -361,7 +390,7 @@ async function tgSend(e) {
     const res = await fetch(API + "/api/tg/messages", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat: TG.current, author: me, text }),
+      body: JSON.stringify({ chat: TG.current, author: me, uid: myUid(), text }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "error");
@@ -408,7 +437,7 @@ async function vkLoad() {
 function vkCommentHTML(c) {
   return `<div class="vk-comment">
     <div class="vk-comment-head">
-      <span class="vk-comment-author">${esc(c.author)}</span>
+      ${authorAva(c.uid)}<span class="vk-comment-author">${esc(c.author)}</span>
       <span class="vk-comment-time">${timeStr(c.ts)}</span>
     </div>
     <div class="vk-comment-text">${esc(c.text)}</div>
@@ -418,6 +447,9 @@ function vkCommentHTML(c) {
 function vkPostHTML(p) {
   const liked = VK.liked.has(p.id);
   const letter = (p.author || "?").charAt(0).toUpperCase();
+  const postAva = p.uid
+    ? `<span class="u-ava-img" style="background-image:url('${API}/api/avatar?id=${encodeURIComponent(p.uid)}')"></span>`
+    : esc(letter);
   const media = p.image
     ? `<div class="vk-post-media" data-full="${esc(p.image)}" data-cap="${esc(p.text || "")}" data-author="${esc(p.author || "")}">
          <img loading="lazy" src="${esc(p.image)}" alt="Фото" />
@@ -447,7 +479,7 @@ function vkPostHTML(p) {
   return `
     <article class="vk-post" data-id="${esc(p.id)}">
       <div class="vk-post-head">
-        <div class="vk-avatar">${esc(letter)}</div>
+        <div class="vk-avatar">${postAva}</div>
         <div class="vk-post-head-text">
           <div class="vk-post-author">${esc(p.author)}</div>
           <div class="vk-post-time">${timeStr(p.ts)}${p.image ? " · фото" : ""}</div>
@@ -496,7 +528,7 @@ async function vkSendComment(form) {
     const res = await fetch(API + "/api/vk/comments", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ post: postId, author: me, text }),
+      body: JSON.stringify({ post: postId, author: me, uid: myUid(), text }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "error");
@@ -590,7 +622,7 @@ async function vkPublish() {
     const res = await fetch(API + "/api/vk/posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ author: me, text, image }),
+      body: JSON.stringify({ author: me, uid: myUid(), text, image }),
     });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "error");
@@ -712,6 +744,7 @@ document.addEventListener("DOMContentLoaded", () => {
   on("#vk-feed", "click", (e) => {
     const likeBtn = e.target.closest("[data-like]");
     if (likeBtn) {
+      if (window.MCFX && MCFX.burst) MCFX.burst(likeBtn, "❤️");
       vkLike(likeBtn.dataset.like);
       return;
     }
@@ -755,6 +788,11 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeLightbox();
+  });
+
+  window.addEventListener("mc-auth", () => {
+    paintMe();
+    if (VK.loaded) vkRender();
   });
 
   tgLoad();

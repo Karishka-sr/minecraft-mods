@@ -10,6 +10,8 @@ const KEYS = {
   tgComments: (chatId, msgId) => `tg:comments:${chatId}:${msgId}`,
   vkPosts: "vk:posts",
   vkComments: (postId) => `vk:comments:${postId}`,
+  users: "users",
+  avatar: (uid) => `avatar:${uid}`,
 };
 
 const MAX_UPLOAD = 25 * 1024 * 1024; // KV value limit
@@ -33,6 +35,11 @@ function json(data, status = 200) {
 
 function clean(v, max) {
   return String(v ?? "").trim().slice(0, max);
+}
+
+function cleanUid(v) {
+  const s = String(v ?? "").trim();
+  return /^\d{3,20}$/.test(s) ? s : "";
 }
 
 async function readArray(env, key) {
@@ -358,12 +365,14 @@ async function handleTgMessagesPost(request, env) {
   if (!chats.some((c) => c.id === chatId)) return json({ ok: false, error: "chat_not_found" }, 404);
 
   let msgs = await getTgMessages(env, chatId);
+  const uid = cleanUid(body.uid);
   const message = {
     id: crypto.randomUUID().replace(/-/g, "").slice(0, 12),
     author,
     text,
     ts: Date.now(),
   };
+  if (uid) message.uid = uid;
   msgs.push(message);
   if (msgs.length > 500) msgs = msgs.slice(-500);
   await env.MC.put(KEYS.tgMsgs(chatId), JSON.stringify(msgs));
@@ -452,6 +461,7 @@ async function handleVkPostsPost(request, env) {
   if (!text && !image) return json({ ok: false, error: "empty_post" }, 400);
 
   const posts = await getVkPosts(env);
+  const uid = cleanUid(body.uid);
   const post = {
     id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     author,
@@ -460,6 +470,7 @@ async function handleVkPostsPost(request, env) {
     ts: Date.now(),
     likes: 0,
   };
+  if (uid) post.uid = uid;
   if (!post.image) delete post.image;
 
   posts.unshift(post);
@@ -508,7 +519,9 @@ async function handleVkCommentPost(request, env) {
   if (!post) return json({ ok: false, error: "post_not_found" }, 404);
 
   const comments = await readArray(env, KEYS.vkComments(postId));
+  const uid = cleanUid(body.uid);
   const comment = { id: newId(), author, text, ts: Date.now() };
+  if (uid) comment.uid = uid;
   comments.push(comment);
   if (comments.length > MAX_COMMENTS) comments.splice(0, comments.length - MAX_COMMENTS);
   await env.MC.put(KEYS.vkComments(postId), JSON.stringify(comments));
@@ -542,7 +555,9 @@ async function handleTgCommentPost(request, env) {
   if (!msg) return json({ ok: false, error: "message_not_found" }, 404);
 
   const comments = await readArray(env, KEYS.tgComments(chatId, msgId));
+  const uid = cleanUid(body.uid);
   const comment = { id: newId(), author, text, ts: Date.now() };
+  if (uid) comment.uid = uid;
   comments.push(comment);
   if (comments.length > MAX_COMMENTS) comments.splice(0, comments.length - MAX_COMMENTS);
   await env.MC.put(KEYS.tgComments(chatId, msgId), JSON.stringify(comments));
@@ -550,6 +565,45 @@ async function handleTgCommentPost(request, env) {
   msg.comments = comments.length;
   await env.MC.put(KEYS.tgMsgs(chatId), JSON.stringify(msgs));
   return json({ ok: true, comment, count: comments.length }, 201);
+}
+
+// ---------- Пользователи (вход через Telegram) ----------
+async function handleUsersList(env) {
+  const raw = await env.MC.get(KEYS.users);
+  let list = [];
+  try {
+    list = raw ? JSON.parse(raw) : [];
+  } catch {
+    list = [];
+  }
+  if (!Array.isArray(list)) list = [];
+  return json({
+    ok: true,
+    users: list.map((u) => ({
+      id: String(u.id),
+      nick: u.nick || "Игрок",
+      username: u.username || "",
+      hasAvatar: !!u.hasAvatar,
+    })),
+  });
+}
+
+async function handleAvatar(env, uid) {
+  const id = cleanUid(uid);
+  if (!id) return json({ ok: false, error: "no_user" }, 400);
+  const data = await env.MC.get(KEYS.avatar(id));
+  if (!data) return json({ ok: false, error: "no_avatar" }, 404);
+  const m = /^data:(image\/[a-z+]+);base64,(.+)$/.exec(data);
+  if (!m) return json({ ok: false, error: "bad_avatar" }, 404);
+  const bin = Uint8Array.from(atob(m[2]), (c) => c.charCodeAt(0));
+  return new Response(bin, {
+    status: 200,
+    headers: {
+      "Content-Type": m[1],
+      "Cache-Control": "public, max-age=86400",
+      ...CORS,
+    },
+  });
 }
 
 export default {
@@ -564,7 +618,7 @@ export default {
 
     try {
       if (request.method === "GET" && path === "/") {
-        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews", "/api/tg/chats", "/api/tg/messages", "/api/tg/comments", "/api/vk/posts", "/api/vk/like", "/api/vk/comments"] });
+        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews", "/api/tg/chats", "/api/tg/messages", "/api/tg/comments", "/api/vk/posts", "/api/vk/like", "/api/vk/comments", "/api/users", "/api/avatar"] });
       }
 
       if (request.method === "GET" && path === "/api/projects") {
@@ -621,6 +675,14 @@ export default {
 
       if (request.method === "POST" && path === "/api/vk/comments") {
         return handleVkCommentPost(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/users") {
+        return handleUsersList(env);
+      }
+
+      if (request.method === "GET" && path === "/api/avatar") {
+        return handleAvatar(env, url.searchParams.get("id"));
       }
 
       if (request.method === "GET" && path === "/api/tg/comments") {

@@ -179,7 +179,8 @@ function render() {
   const wrap = $("#projects");
   const count = $("#count");
 
-  count.textContent = state.projects.length;
+  if (window.MCFX && MCFX.countTo) MCFX.countTo(count, state.projects.length);
+  else count.textContent = state.projects.length;
 
   if (!list.length) {
     wrap.innerHTML =
@@ -313,20 +314,24 @@ function openModal(p) {
   backdrop.classList.add("open");
   document.body.style.overflow = "hidden";
 
+  const onKey = (e) => {
+    if (e.key === "Escape") close();
+  };
   const close = () => {
-    backdrop.classList.remove("open");
-    document.body.style.overflow = "";
+    if (backdrop.classList.contains("closing")) return;
+    document.removeEventListener("keydown", onKey);
+    backdrop.classList.add("closing");
+    setTimeout(() => {
+      backdrop.classList.remove("open", "closing");
+      backdrop.innerHTML = "";
+      document.body.style.overflow = "";
+    }, 190);
   };
   $("#modal-close").addEventListener("click", close);
   backdrop.addEventListener("click", (e) => {
     if (e.target === backdrop) close();
   });
-  document.addEventListener("keydown", function onKey(e) {
-    if (e.key === "Escape") {
-      close();
-      document.removeEventListener("keydown", onKey);
-    }
-  });
+  document.addEventListener("keydown", onKey);
   $("#modal-dl").addEventListener("click", () => downloadProject(p));
 
   loadReviews(p.id);

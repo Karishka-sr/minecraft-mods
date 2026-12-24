@@ -931,3 +931,331 @@ body.msng-body .tg-app { flex: 1 1 auto; min-height: 0; height: auto; }
 @media (max-width: 860px) {
   .tg-app { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ================= v6: анимации интерфейса (MCFX) ================= */
+
+html { background: #0c0e13; }
+
+/* --- Ключевые кадры --- */
+@keyframes fxPageIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fxHeaderIn { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
+@keyframes fxShimmer { from { background-position: 0% 50%; } to { background-position: 220% 50%; } }
+@keyframes fxGrass { from { background-position-x: 0; } to { background-position-x: 28px; } }
+@keyframes fxDrift {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 0; }
+  12% { opacity: .22; }
+  88% { opacity: .14; }
+  100% { transform: translate3d(var(--drift, 24px), -118vh, 0) rotate(200deg); opacity: 0; }
+}
+@keyframes fxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes fxBobFast { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.08); } }
+@keyframes fxPop { 0% { transform: scale(.9); } 55% { transform: scale(1.07); } 100% { transform: scale(1); } }
+@keyframes fxRipple { from { transform: scale(0); opacity: .35; } to { transform: scale(1); opacity: 0; } }
+@keyframes fxStar { 0% { transform: scale(1); } 45% { transform: scale(1.45) rotate(-14deg); } 100% { transform: scale(1); } }
+@keyframes fxFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fxModalIn { from { opacity: 0; transform: translateY(22px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes fxModalOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes fxDrop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes fxPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(100,181,239,.55); } 70% { box-shadow: 0 0 0 7px rgba(100,181,239,0); } }
+@keyframes fxHeart { 0% { transform: scale(1); } 40% { transform: scale(1.3) rotate(-8deg); } 100% { transform: scale(1); } }
+@keyframes fxBounceIn { 0% { opacity: 0; transform: scale(.6) translateY(10px); } 60% { opacity: 1; transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes fxZoomIn { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes fxBurst {
+  from { transform: translate(-50%, -50%) scale(.5); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -40px))) scale(1.3) rotate(var(--rot, 0deg)); opacity: 0; }
+}
+@keyframes fxConfetti {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate3d(var(--d, 0px), 105vh, 0) rotate(720deg); opacity: .85; }
+}
+
+/* --- Появление блоков --- */
+.fx {
+  opacity: 0;
+  transform: translateY(var(--fx-y, 14px));
+  transition: opacity .5s ease, transform .55s cubic-bezier(.2, .8, .2, 1);
+  transition-delay: var(--fx-d, 0ms);
+}
+.fx.fx-in { opacity: 1; --fx-y: 0px; }
+.fx.fx-slide-l { transform: translateX(-18px); }
+.fx.fx-slide-l.fx-in { transform: translateX(0); }
+.fx.fx-zoom { transform: scale(.94); }
+.fx.fx-zoom.fx-in { transform: scale(1); }
+
+/* --- Страница: вход/выход, шапка, прогресс скролла --- */
+body.fx-page-in { animation: fxPageIn .42s ease backwards; }
+body.fx-leave { opacity: 0; transition: opacity .17s ease; }
+.site-header { animation: fxHeaderIn .5s cubic-bezier(.2, .8, .2, 1) backwards; }
+.fx-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 500;
+  background: linear-gradient(90deg, var(--accent), var(--blue), var(--purple));
+  transform: scaleX(0); transform-origin: 0 50%; opacity: 0;
+  transition: opacity .25s ease; pointer-events: none;
+  box-shadow: 0 0 12px rgba(70, 217, 124, .55);
+}
+
+/* --- Hero: бегущая трава, переливающийся заголовок, частицы, подсветка --- */
+.hero { overflow: hidden; }
+.hero .grass { background-size: 28px 100%; animation: fxGrass 1.8s linear infinite; }
+.hero h2 {
+  color: #e8ecf1;
+  background: linear-gradient(90deg, #e8ecf1 0%, #8bd54f 30%, #46d97c 50%, #8bd54f 70%, #e8ecf1 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, .55));
+  animation: fxShimmer 8s linear infinite;
+}
+.hero::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(420px 240px at var(--mx, 50%) var(--my, 20%), rgba(70, 217, 124, .16), transparent 70%);
+  opacity: 0; transition: opacity .45s ease;
+}
+.hero:hover::before { opacity: 1; }
+.hero > *:not(.hero-fx):not(.grass) { position: relative; z-index: 1; }
+.hero-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
+.hero-fx span {
+  position: absolute; bottom: -40px; opacity: 0;
+  animation: fxDrift linear infinite; will-change: transform;
+}
+.stat-chip { transition: transform .2s ease, border-color .2s ease, color .2s ease; }
+.stat-chip:hover { transform: translateY(-2px) scale(1.03); border-color: var(--accent); color: var(--text); }
+
+/* --- Карточки: наклон, подъём, блик, зум обложки, появление --- */
+.card {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-color .3s ease, box-shadow .3s ease;
+}
+.card:hover {
+  --lift: -5px;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(var(--lift, 0px));
+  border-color: var(--border-light);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, .45), 0 0 0 1px rgba(70, 217, 124, .16);
+}
+.card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .07) 50%, transparent 62%);
+  transform: translateX(-130%); transition: transform .75s ease;
+}
+.card:hover::after { transform: translateX(130%); }
+.card.fx-card { opacity: 0; --lift: 22px; }
+.card.fx-card.fx-in { opacity: 1; --lift: 0px; }
+.card.fx-card {
+  transition: opacity .5s ease, transform .55s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease, border-color .3s ease;
+  transition-delay: var(--fx-d, 0ms), var(--fx-d, 0ms), 0ms, 0ms;
+}
+.card-head.has-cover { transition: transform .55s cubic-bezier(.2, .8, .2, 1); transform-origin: 50% 50%; }
+.card:hover .card-head.has-cover { transform: scale(1.06); }
+.card-head .emoji { animation: fxBob 3.4s ease-in-out infinite; }
+.card:hover .card-head .emoji { animation: fxBobFast .9s ease-in-out infinite; }
+
+/* --- Кнопки: подъём, блик, волна --- */
+.btn { transition: transform .16s ease, filter .16s ease, box-shadow .16s ease; overflow: hidden; }
+.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: translateY(1px) scale(.98); }
+.btn-download { position: relative; overflow: hidden; }
+.btn-download::after {
+  content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .45), transparent);
+  transform: skewX(-18deg); transition: left .55s ease; pointer-events: none;
+}
+.btn-download:hover::after { left: 120%; }
+.btn-ghost:hover { box-shadow: 0 6px 16px rgba(0, 0, 0, .3); }
+
+.fx-ripple {
+  position: absolute; border-radius: 50%; background: currentColor; opacity: .35;
+  transform: scale(0); pointer-events: none; animation: fxRipple .6s ease-out forwards;
+}
+.btn, .chip, .icon-btn, .menu-btn, .vk-like, .vk-cbtn, .vk-publish, .vk-attach, .vk-nav,
+.tg-folders button, .msng-name, .tg-msg-cbtn, .menu-item, .stat-chip { position: relative; overflow: hidden; }
+
+/* --- Фильтры и переключатели --- */
+.chip { transition: transform .16s ease, color .16s ease, border-color .16s ease, background .16s ease; }
+.chip:hover { transform: translateY(-2px); }
+.chip:active { transform: scale(.96); }
+.chip.active { animation: fxPop .3s cubic-bezier(.2, .9, .3, 1.4); }
+.icon-btn { transition: transform .16s ease, color .16s ease, border-color .16s ease; }
+.icon-btn:hover { transform: translateY(-2px); color: var(--text); }
+.icon-btn.active { animation: fxPop .3s ease; }
+
+/* --- Навигация и меню --- */
+.nav-link { position: relative; transition: color .2s ease, background .2s ease; }
+.nav-link:not(.primary)::after {
+  content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 2px;
+  border-radius: 2px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform .25s cubic-bezier(.2, .8, .2, 1);
+}
+.nav-link:not(.primary):hover::after { transform: scaleX(1); }
+.nav-link.primary { overflow: hidden; transition: transform .16s ease, filter .16s ease; }
+.nav-link.primary:hover { transform: translateY(-1px); }
+.brand .block { transition: transform .35s cubic-bezier(.2, .8, .2, 1); }
+.brand:hover .block { transform: rotate(-8deg) scale(1.1); }
+.menu-btn { transition: transform .16s ease, background .16s ease; }
+.menu-btn:hover { transform: translateY(-1px); }
+.menu-item { transition: transform .2s ease, background .2s ease; }
+.menu-item:hover { transform: translateX(4px); }
+
+/* --- Окно проекта --- */
+.modal-backdrop.open { animation: fxFadeIn .25s ease backwards; }
+.modal-backdrop.open .modal { animation: fxModalIn .42s cubic-bezier(.2, .9, .3, 1.15) both; }
+.modal-backdrop.closing { opacity: 0; transition: opacity .2s ease; }
+.modal-backdrop.closing .modal { animation: fxModalOut .2s ease both; }
+.modal-close { transition: transform .2s ease, background .2s ease; overflow: hidden; }
+.modal-close:hover { transform: rotate(90deg) scale(1.08); }
+.modal-gallery img { transition: transform .35s ease, box-shadow .35s ease; }
+.modal-gallery img:hover { transform: scale(1.03); box-shadow: 0 10px 24px rgba(0, 0, 0, .45); }
+.star-picker button { transition: transform .15s ease, color .15s ease; }
+.star-picker button:hover { transform: scale(1.2) rotate(-8deg); }
+.star-picker button.on { animation: fxStar .35s cubic-bezier(.2, .9, .3, 1.4); }
+.review { transition: transform .25s ease; }
+.review:hover { transform: translateX(4px); }
+
+/* --- Пустое состояние, подвал, шаги --- */
+.empty .big { display: inline-block; animation: fxBounceIn .6s cubic-bezier(.2, .9, .3, 1.4) both, fxBob 3.2s ease-in-out .6s infinite; }
+.footer-col a { transition: color .2s ease, padding-left .2s ease; }
+.footer-col a:hover { padding-left: 4px; }
+.step .num { transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
+.step:hover .num { transform: scale(1.15) rotate(-6deg); }
+.form-field input, .form-field select, .form-field textarea { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.form-field input:focus, .form-field select:focus, .form-field textarea:focus { box-shadow: 0 0 0 3px rgba(70, 217, 124, .16); }
+.shots-preview img { animation: fxZoomIn .3s ease both; }
+.upload-status.show { animation: fxDrop .3s ease both; }
+
+/* --- Лайтбокс --- */
+.lightbox.open img { animation: fxZoomIn .3s ease both; }
+.lightbox.open .lightbox-cap { animation: fxFadeIn .45s ease both; }
+.lightbox-close { transition: transform .2s ease; }
+.lightbox-close:hover { transform: rotate(90deg); }
+
+/* --- MineGram: список чатов, сообщения, лента, комментарии --- */
+.tg-item { transition: transform .2s ease, background .2s ease; }
+.tg-item:hover { transform: translateX(3px); }
+.tg-item:hover .tg-avatar { transform: scale(1.07) rotate(-5deg); }
+.tg-avatar { transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
+.tg-unread { animation: fxPulse 1.9s ease-out infinite; }
+.tg-msg-cbtn { transition: transform .16s ease, color .16s ease; }
+.tg-msg-cbtn:hover { transform: translateY(-1px); color: #8ecbff; }
+.tg-comments, .vk-comments { animation: fxDrop .3s ease both; }
+.tg-avatar, .vk-avatar { transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
+.vk-post-head .vk-avatar:hover { transform: scale(1.08) rotate(-6deg); }
+.vk-post { transition: transform .25s ease, box-shadow .25s ease; }
+.vk-post:hover { box-shadow: 0 6px 20px rgba(0, 0, 0, .22); }
+.vk-like { transition: transform .16s ease, background .2s ease, color .2s ease; }
+.vk-like:hover { transform: translateY(-1px) scale(1.03); }
+.vk-like.on { animation: fxHeart .45s cubic-bezier(.2, .9, .3, 1.5); }
+.vk-cbtn { transition: transform .16s ease, background .2s ease; }
+.vk-cbtn:hover { transform: translateY(-1px); }
+.vk-photo { transition: transform .3s cubic-bezier(.2, .8, .2, 1), box-shadow .3s ease; }
+.vk-photo:hover { transform: translateY(-4px) scale(1.015); box-shadow: 0 12px 28px rgba(0, 0, 0, .35); }
+.vk-photo img { transition: transform .45s ease; }
+.vk-photo:hover img { transform: scale(1.06); }
+.vk-pane-tabs .vk-nav, .vk-nav { transition: transform .16s ease, background .2s ease, color .2s ease; }
+.vk-nav:hover { transform: translateY(-1px); }
+.tg-folders button { transition: transform .16s ease, background .2s ease, color .2s ease; }
+.tg-folders button:hover { transform: translateY(-1px); color: #b8cfe6; }
+
+/* --- Всплеск эмодзи и конфетти --- */
+.fx-burst { position: fixed; z-index: 450; pointer-events: none; }
+.fx-burst span { position: absolute; left: 0; top: 0; animation: fxBurst .8s ease-out forwards; }
+.fx-confetti { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 600; }
+.fx-confetti i { position: absolute; top: -18px; display: block; border-radius: 2px; animation: fxConfetti linear forwards; }
+
+/* --- Уважение к настройке «уменьшить движение» --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hero-fx { display: none; }
+}
+
+/* ================= v7: вход через Telegram ================= */
+.auth-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: transparent; border: 1px solid var(--border); color: var(--muted);
+  padding: 8px 14px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: color .2s ease, border-color .2s ease, transform .16s ease;
+  max-width: 210px;
+}
+.auth-btn:hover { color: var(--text); border-color: var(--accent); transform: translateY(-1px); }
+.auth-btn.is-user { color: var(--text); border-color: rgba(90, 169, 230, .5); }
+.auth-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.auth-ava-mini { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; flex: 0 0 auto; }
+
+.auth-modal .auth-box { max-width: 430px; padding: 26px 24px 22px; }
+.auth-steps { display: flex; flex-direction: column; gap: 14px; }
+.auth-head { text-align: center; }
+.auth-ico {
+  display: inline-grid; place-items: center; width: 58px; height: 58px; border-radius: 16px;
+  font-size: 28px; margin-bottom: 10px;
+  background: linear-gradient(180deg, rgba(90, 169, 230, .24), rgba(90, 169, 230, .06));
+  border: 1px solid rgba(90, 169, 230, .35);
+  animation: fxBob 3s ease-in-out infinite;
+}
+.auth-title { font-size: 20px; font-weight: 800; margin: 4px 0 6px; text-align: center; }
+.auth-sub { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; text-align: center; }
+.auth-form { display: flex; flex-direction: column; gap: 10px; }
+.auth-input {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--border-light);
+  border-radius: 10px; padding: 12px 14px; color: var(--text);
+  font: inherit; font-size: 15px; outline: none;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.auth-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(70, 217, 124, .16); }
+.auth-code { text-align: center; letter-spacing: 8px; font-size: 22px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding-left: 20px; }
+.auth-submit { width: 100%; }
+.auth-note { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0; text-align: center; }
+.auth-error {
+  display: none; font-size: 13px; color: #ff9b9b;
+  background: rgba(226, 85, 99, .12); border: 1px solid rgba(226, 85, 99, .35);
+  border-radius: 8px; padding: 9px 12px; text-align: center;
+}
+.auth-error.show { display: block; animation: fxDrop .25s ease both; }
+.auth-profile {
+  display: flex; align-items: center; gap: 14px;
+  background: var(--panel-2); border: 1px solid var(--border-light); border-radius: 14px; padding: 14px;
+  animation: fxZoomIn .3s ease both;
+}
+.auth-avatar {
+  width: 62px; height: 62px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
+  display: grid; place-items: center; font-size: 24px; font-weight: 800; color: var(--accent);
+  background: linear-gradient(180deg, #2a3946, #1b2530);
+}
+.auth-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.auth-nick { font-size: 17px; font-weight: 800; }
+.auth-username { color: #8ecbff; font-size: 14px; font-weight: 600; }
+.auth-meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.auth-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.auth-actions .btn { flex: 1; min-width: 130px; }
+.auth-splash { font-size: 46px; text-align: center; animation: fxBounceIn .6s cubic-bezier(.2, .9, .3, 1.4) both; }
+
+/* Аватар пользователя в MineGram / ленте */
+.msng-ava { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; vertical-align: -5px; margin-right: 5px; }
+.u-ava-img { display: block; width: 100%; height: 100%; border-radius: 50%; background-size: cover; background-position: center; }
+.u-ava-sm {
+  display: inline-block; width: 18px; height: 18px; border-radius: 50%;
+  background-size: cover; background-position: center; background-color: #2b3542;
+  vertical-align: -4px; margin-right: 6px;
+}
+
+@media (max-width: 560px) {
+  .auth-btn { padding: 7px 8px; font-size: 12.5px; }
+  .auth-btn span { display: none; }
+  .auth-btn.is-user { padding: 5px 6px; }
+  .auth-modal .auth-box { padding: 22px 16px 18px; }
+}
+
+/* --- Узкий телефон: шапка с кнопкой входа помещается целиком --- */
+@media (max-width: 560px) {
+  .main-nav { gap: 0; }
+  .nav-link { padding: 7px 6px; font-size: 12px; }
+  .nav-link.primary { padding: 7px 8px; }
+  .auth-btn { padding: 7px 7px; border: 0; }
+  .menu-btn { font-size: 0; padding: 7px 8px; }
+  .menu-btn::before { content: "☰"; font-size: 14px; }
+  .stat-chip { font-size: 12px; padding: 5px 10px; }
+  .hero-badges { gap: 6px; }
+}
