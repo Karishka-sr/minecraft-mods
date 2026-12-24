@@ -1,0 +1,28 @@
+{
+  "enabled": true,
+  "provider": "none",
+  "adsenseClient": "",
+  "yandexScript": "https://yandex.ru/ads/system/context.js",
+  "slots": {
+    "top": {
+      "adsenseSlot": "",
+      "yandexBlockId": "",
+      "customHtml": ""
+    },
+    "bottom": {
+      "adsenseSlot": "",
+      "yandexBlockId": "",
+      "customHtml": ""
+    },
+    "modal": {
+      "adsenseSlot": "",
+      "yandexBlockId": "",
+      "customHtml": ""
+    },
+    "submit": {
+      "adsenseSlot": "",
+      "yandexBlockId": "",
+      "customHtml": ""
+    }
+  }
+}

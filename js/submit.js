@@ -1,47 +1,53 @@
-/* Форма добавления проекта: генерация JSON и заявка на GitHub */
+/* Форма публикации проекта: загрузка файла + скриншотов на воркер и создание записи */
 
-const REPO = "Karishka-sr/minecraft-mods";
-const ISSUE_URL = `https://github.com/${REPO}/issues/new`;
+const API = "https://mcmods-api.cesstudio.workers.dev";
+
+const ALLOWED_EXT = [
+  ".jar", ".zip", ".mcworld", ".mcpack", ".mcaddon", ".mcmeta", ".mrpack",
+  ".litematic", ".schematic", ".mcfunction", ".7z", ".rar", ".tar", ".gz",
+];
+const MAX_FILE = 25 * 1024 * 1024;
+const MAX_SHOT = 5 * 1024 * 1024;
 
 const $ = (s) => document.querySelector(s);
 
-function slugify(s) {
-  return String(s || "project")
-    .toLowerCase()
-    .replace(/[^a-z0-9а-яё]+/gi, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "project";
+function fmtSize(b) {
+  if (b < 1024) return b + " Б";
+  if (b < 1024 * 1024) return (b / 1024).toFixed(1) + " КБ";
+  return (b / 1024 / 1024).toFixed(1) + " МБ";
 }
 
-function buildProject() {
-  const val = (id) => $(id).value.trim();
-  const title = val("#f-title");
-  const author = val("#f-author");
-  const type = $("#f-type").value;
-  const category = $("#f-category").value;
-  const mcVersion = val("#f-mc");
-  const version = val("#f-ver") || "1.0";
-  const icon = val("#f-icon") || "📦";
-  const downloadUrl = val("#f-url");
-  const description = val("#f-desc");
-  const contact = val("#f-contact");
+function extOf(name) {
+  const m = String(name || "").toLowerCase().match(/\.[a-z0-9]+$/);
+  return m ? m[0] : "";
+}
 
-  const p = {
-    id: slugify(title) + "-" + Math.floor(Date.now() / 1000).toString(36),
-    title,
-    author,
-    type,
-    category,
-    mcVersion,
-    version,
-    downloadUrl,
-    description,
-    contact: contact || undefined,
-    icon,
-    sample: false,
-  };
-  if (!p.contact) delete p.contact;
-  return p;
+function toast(msg) {
+  let t = $("#toast");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "toast";
+    t.className = "toast";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  requestAnimationFrame(() => t.classList.add("show"));
+  setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+function setStatus(text, kind) {
+  const el = $("#status");
+  el.className = "upload-status show" + (kind ? " " + kind : "");
+  el.innerHTML = text;
+}
+
+async function uploadFile(file) {
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch(API + "/api/upload", { method: "POST", body: fd });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || "upload_failed");
+  return data; // { ok, key, url, name, size }
 }
 
 function validate() {
@@ -56,79 +62,130 @@ function validate() {
   return true;
 }
 
-function toast(msg) {
-  let t = $("#toastSubmit");
-  if (!t) {
-    t = document.createElement("div");
-    t.id = "toastSubmit";
-    t.className = "toast";
-    document.body.appendChild(t);
-  }
-  t.textContent = msg;
-  requestAnimationFrame(() => t.classList.add("show"));
-  setTimeout(() => t.classList.remove("show"), 3200);
-}
-
-function makeIssueBody(p) {
-  const lines = [];
-  lines.push(`🚀 **Новая заявка на публикацию:** ${p.title}`);
-  lines.push("");
-  lines.push(`- **Автор:** ${p.author}`);
-  lines.push(`- **Тип:** ${p.type}`);
-  lines.push(`- **Тема:** ${p.category}`);
-  lines.push(`- **Minecraft:** ${p.mcVersion} · **Версия проекта:** ${p.version}`);
-  if (p.downloadUrl) lines.push(`- **Скачать:** ${p.downloadUrl}`);
-  if (p.contact) lines.push(`- **Контакты:** ${p.contact}`);
-  lines.push("");
-  lines.push("**Данные для каталога (JSON):**");
-  lines.push("```json");
-  lines.push(JSON.stringify(p, null, 2));
-  lines.push("```");
-  return lines.join("\n");
-}
-
-function submitIssue(p) {
-  const title = `Проект: ${p.title}`;
-  const body = makeIssueBody(p);
-  const url = `${ISSUE_URL}?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-  if (url.length > 7000) {
-    toast("Описание слишком длинное — скопируй JSON и вставь его в заявку вручную.");
-  } else {
-    window.open(url, "_blank", "noopener");
-  }
-}
-
 document.addEventListener("DOMContentLoaded", () => {
-  const out = $("#output");
-  let current = null;
+  const fileInput = $("#f-file");
+  const shotsInput = $("#f-shots");
 
-  $("#gen").addEventListener("click", () => {
-    if (!validate()) return;
-    current = buildProject();
-    out.textContent = JSON.stringify(current, null, 2);
-    out.classList.add("show");
-    $("#copy").disabled = false;
-    submitIssue(current);
-    toast("Откроется страница GitHub — нажми «Submit new issue»");
+  fileInput.addEventListener("change", () => {
+    const f = fileInput.files[0];
+    const out = $("#file-chosen");
+    if (!f) { out.textContent = ""; return; }
+    const ext = extOf(f.name);
+    if (!ALLOWED_EXT.includes(ext)) {
+      out.textContent = "❌ Неподдерживаемое расширение: " + ext;
+      fileInput.value = "";
+      return;
+    }
+    if (f.size > MAX_FILE) {
+      out.textContent = "❌ Файл больше 25 МБ — укажи ссылку на него ниже.";
+      fileInput.value = "";
+      return;
+    }
+    out.textContent = "✅ " + f.name + " · " + fmtSize(f.size);
   });
 
-  $("#copy").addEventListener("click", async () => {
-    if (!current) return;
+  shotsInput.addEventListener("change", () => {
+    const box = $("#shots-preview");
+    box.innerHTML = "";
+    const files = Array.from(shotsInput.files).slice(0, 6);
+    for (const f of files) {
+      if (f.size > MAX_SHOT) {
+        toast("Скриншот " + f.name + " больше 5 МБ — пропущен");
+        continue;
+      }
+      const img = document.createElement("img");
+      img.src = URL.createObjectURL(f);
+      img.alt = f.name;
+      box.appendChild(img);
+    }
+  });
+
+  $("#publish").addEventListener("click", async () => {
+    if (!validate()) return;
+
+    const file = fileInput.files[0];
+    const externalUrl = $("#f-url").value.trim();
+    if (!file && !externalUrl) {
+      toast("Выбери файл проекта или укажи ссылку");
+      return;
+    }
+
+    const btn = $("#publish");
+    btn.disabled = true;
+    btn.textContent = "Публикую…";
+
     try {
-      await navigator.clipboard.writeText(JSON.stringify(current, null, 2));
-      toast("JSON скопирован в буфер обмена");
-    } catch (e) {
-      out.select();
-      document.execCommand("copy");
-      toast("JSON скопирован (выдели и скопируй)");
+      let fileKey = "";
+      let fileName = "";
+      if (file) {
+        setStatus("⏳ Загружаю файл " + file.name + " (" + fmtSize(file.size) + ")…");
+        const up = await uploadFile(file);
+        fileKey = up.key;
+        fileName = up.name;
+      }
+
+      const shotFiles = Array.from(shotsInput.files).slice(0, 6).filter((f) => f.size <= MAX_SHOT);
+      const screenshots = [];
+      for (let i = 0; i < shotFiles.length; i++) {
+        setStatus("⏳ Загружаю скриншоты (" + (i + 1) + "/" + shotFiles.length + ")…");
+        const up = await uploadFile(shotFiles[i]);
+        screenshots.push(up.url);
+      }
+
+      setStatus("⏳ Создаю проект…");
+      const payload = {
+        title: $("#f-title").value.trim(),
+        author: $("#f-author").value.trim(),
+        type: $("#f-type").value,
+        category: $("#f-category").value,
+        mcVersion: $("#f-mc").value.trim(),
+        version: $("#f-ver").value.trim() || "1.0",
+        description: $("#f-desc").value.trim(),
+        icon: $("#f-icon").value.trim() || "📦",
+        contact: $("#f-contact").value.trim(),
+        fileKey,
+        fileName,
+        downloadUrl: externalUrl,
+        screenshots,
+      };
+
+      const res = await fetch(API + "/api/projects", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "create_failed");
+
+      setStatus(
+        '✅ Проект <b>«' + escapeHtml(data.project.title) + '»</b> опубликован! ' +
+        '<a href="./">Открыть каталог →</a>',
+        "ok"
+      );
+      toast("Проект опубликован!");
+      $("#submit-form").reset();
+      $("#file-chosen").textContent = "";
+      $("#shots-preview").innerHTML = "";
+    } catch (err) {
+      console.error(err);
+      setStatus("❌ Ошибка публикации: " + escapeHtml(String(err.message || err)) + ". Попробуй ещё раз.", "err");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🚀 Опубликовать";
     }
   });
 
   $("#reset").addEventListener("click", () => {
     $("#submit-form").reset();
-    out.textContent = "";
-    out.classList.remove("show");
-    $("#copy").disabled = true;
-    current = null;
+    $("#file-chosen").textContent = "";
+    $("#shots-preview").innerHTML = "";
+    $("#status").className = "upload-status";
+    $("#status").innerHTML = "";
   });
 });
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Загрузить проект — MC Mods &amp; Maps</title>
-  <meta name="description" content="Выложи свой мод, карту или аддон Minecraft в открытый каталог. Простая форма — твой проект увидят другие." />
+  <meta name="description" content="Загрузи свой мод, карту или аддон Minecraft прямо на сайт и поделись с другими игроками." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='32' height='32' fill='%236fbf3f'/%3E%3Crect x='32' width='32' height='32' fill='%238bd54f'/%3E%3Crect y='32' width='32' height='32' fill='%235a4a33'/%3E%3Crect x='32' y='32' width='32' height='32' fill='%236b5940'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,8 +32,8 @@
   <section class="page-banner">
     <h2 class="pixel-font">Выложи свой проект</h2>
     <p>
-      Создал карту, мод или аддон? Выложи его в каталог — им смогут скачать
-      другие игроки. Это бесплатно и занимает пару минут.
+      Создал карту, мод или аддон? Загрузи файл прямо сюда — проект сразу появится
+      в каталоге, и его смогут скачать другие игроки.
     </p>
   </section>
 
@@ -43,21 +43,21 @@
         <span class="num">1</span>
         <div>
           <h4>Заполни форму</h4>
-          <p>Название, ник автора, тип проекта, тема и ссылка на файл.</p>
+          <p>Название, ник, тип, тема и описание проекта.</p>
         </div>
       </div>
       <div class="step">
         <span class="num">2</span>
         <div>
-          <h4>Сгенерируй заявку</h4>
-          <p>Нажми «Создать заявку» — откроется страница GitHub.</p>
+          <h4>Выбери файл</h4>
+          <p>Мод (.jar), карта (.zip/.mcworld), датапак, текстур-пак и т.д. + скриншоты.</p>
         </div>
       </div>
       <div class="step">
         <span class="num">3</span>
         <div>
-          <h4>Подтверди публикацию</h4>
-          <p>Достаточно нажать «Submit new issue». Проект появится в каталоге автоматически.</p>
+          <h4>Опубликуй</h4>
+          <p>Нажми «Опубликовать» — файл загрузится, проект появится в каталоге.</p>
         </div>
       </div>
     </div>
@@ -66,22 +66,22 @@
       <form id="submit-form" class="form-grid" novalidate>
         <div class="form-field full">
           <label for="f-title">Название проекта *</label>
-          <input id="f-title" type="text" placeholder="Например: Стальной меч" required />
+          <input id="f-title" type="text" placeholder="Например: Стальной меч" maxlength="120" required />
         </div>
 
         <div class="form-field">
           <label for="f-author">Твой ник *</label>
-          <input id="f-author" type="text" placeholder="Как тебя указать в каталоге" required />
+          <input id="f-author" type="text" placeholder="Как тебя указать в каталоге" maxlength="60" required />
         </div>
 
         <div class="form-field">
           <label for="f-type">Тип проекта *</label>
           <select id="f-type" required>
-            <option value="mod">Мод</option>
-            <option value="map">Карта</option>
-            <option value="datapack">Датапак</option>
-            <option value="texturepack">Текстур-пак</option>
-            <option value="shader">Шейдеры</option>
+            <option value="mod">Мод (.jar)</option>
+            <option value="map">Карта (.zip / .mcworld)</option>
+            <option value="datapack">Датапак (.zip)</option>
+            <option value="texturepack">Текстур-пак (.zip / .mcpack)</option>
+            <option value="shader">Шейдеры (.zip)</option>
             <option value="other">Другое</option>
           </select>
         </div>
@@ -102,47 +102,67 @@
 
         <div class="form-field">
           <label for="f-mc">Версия Minecraft *</label>
-          <input id="f-mc" type="text" placeholder="Например: 1.20.1" required />
+          <input id="f-mc" type="text" placeholder="Например: 1.20.1" maxlength="40" required />
         </div>
 
         <div class="form-field">
           <label for="f-ver">Версия проекта</label>
-          <input id="f-ver" type="text" placeholder="Например: 1.2.0" />
+          <input id="f-ver" type="text" placeholder="Например: 1.2.0" maxlength="40" />
         </div>
 
         <div class="form-field full">
-          <label for="f-icon">Иконка (эмодзи)</label>
-          <input id="f-icon" type="text" placeholder="Один-два эмодзи, например ⚔️ или 🏝️" maxlength="4" />
+          <label for="f-file">Файл проекта *</label>
+          <div class="file-box">
+            <input id="f-file" type="file" accept=".jar,.zip,.mcworld,.mcpack,.mcaddon,.mcmeta,.mrpack,.litematic,.schematic,.mcfunction,.7z,.rar,.tar,.gz" />
+            <span class="file-chosen" id="file-chosen"></span>
+            <span class="file-hint">
+              Поддерживаются расширения Minecraft: <b>.jar</b> (моды), <b>.zip</b> (карты, датапаки, текстур-паки),
+              <b>.mcworld / .mcpack / .mcaddon</b> (Bedrock), <b>.mrpack</b> (сборки), <b>.litematic / .schematic</b> (схемы).
+              Максимум — 25 МБ.
+            </span>
+          </div>
         </div>
 
         <div class="form-field full">
-          <label for="f-url">Ссылка на скачивание *</label>
-          <input id="f-url" type="url" placeholder="Файл должен лежать где-то в интернете: Google Drive, Dropbox, MediaFire, GitHub Release и т.п." />
-          <span class="hint">Файл (или картинку-превью) можно прикрепить и прямо к заявке на GitHub — на страницу предпросмотра перед отправкой.</span>
+          <label for="f-url">Или ссылка на файл (если он больше 25 МБ)</label>
+          <input id="f-url" type="url" placeholder="Google Drive, Dropbox, MediaFire, GitHub Release и т.п." />
+          <span class="hint">Если выбрал файл выше — ссылку можно не указывать.</span>
+        </div>
+
+        <div class="form-field full">
+          <label for="f-shots">Скриншоты (необязательно, до 6 картинок)</label>
+          <div class="file-box">
+            <input id="f-shots" type="file" accept="image/*" multiple />
+            <span class="file-hint">Картинки покажутся вверху окна проекта. Каждая до 5 МБ.</span>
+            <div class="shots-preview" id="shots-preview"></div>
+          </div>
         </div>
 
         <div class="form-field full">
           <label for="f-desc">Описание *</label>
-          <textarea id="f-desc" placeholder="Что это за проект? Какие фишки, рецепты, уровни? Как установить?" required></textarea>
+          <textarea id="f-desc" placeholder="Что это за проект? Какие фишки, рецепты, уровни? Как установить?" maxlength="6000" required></textarea>
         </div>
 
-        <div class="form-field full">
+        <div class="form-field">
+          <label for="f-icon">Иконка (эмодзи)</label>
+          <input id="f-icon" type="text" placeholder="Например ⚔️ или 🏝️" maxlength="4" />
+        </div>
+
+        <div class="form-field">
           <label for="f-contact">Контакты (необязательно)</label>
-          <input id="f-contact" type="text" placeholder="Telegram, Discord или email — если захотят связаться" />
+          <input id="f-contact" type="text" placeholder="Telegram, Discord или email" maxlength="120" />
         </div>
 
-        <div class="form-actions full" style="grid-column:1/-1;">
-          <button class="btn btn-download" type="button" id="gen">🛠 Создать заявку</button>
-          <button class="btn btn-ghost" type="button" id="copy" disabled>📋 Копировать JSON</button>
+        <div class="form-actions" style="grid-column:1/-1;">
+          <button class="btn btn-download" type="button" id="publish">🚀 Опубликовать</button>
           <button class="btn btn-ghost" type="button" id="reset">Очистить</button>
         </div>
       </form>
 
-      <div class="output-wrap">
-        <label style="font-size:13px; font-weight:600; color:#e8ecf1;">Данные проекта (JSON)</label>
-        <pre class="output-box" id="output"></pre>
-      </div>
+      <div class="upload-status" id="status"></div>
     </div>
+
+    <div class="ad-slot" data-slot="submit"></div>
   </main>
 
   <footer class="site-footer">
@@ -160,11 +180,12 @@
       </div>
       <div class="footer-col">
         <h4>Как это работает</h4>
-        <p>Заявки приходят на GitHub, проходят быструю модерацию<br />и автоматически попадают в каталог сайта.</p>
+        <p>Файл и скриншоты загружаются на наш сервер,<br />а проект сразу появляется в каталоге.</p>
       </div>
     </div>
   </footer>
 
+  <script src="./js/ads.js"></script>
   <script src="./js/submit.js"></script>
 </body>
 </html>
