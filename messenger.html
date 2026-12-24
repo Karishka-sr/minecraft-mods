@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мессенджер — MC Mods &amp; Maps</title>
+  <meta name="description" content="Мессенджер MC Mods & Maps: Telegram-чаты, группы и каналы + VK-лента с постами и фотографиями." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='32' height='32' fill='%236fbf3f'/%3E%3Crect x='32' width='32' height='32' fill='%238bd54f'/%3E%3Crect y='32' width='32' height='32' fill='%235a4a33'/%3E%3Crect x='32' y='32' width='32' height='32' fill='%236b5940'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body class="msng-body">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="./" style="text-decoration:none;">
+        <span class="block"><i></i><i></i><i></i><i></i></span>
+        <span>
+          <h1 class="pixel-font">MC MODS &amp; MAPS</h1>
+          <span class="sub">Каталог проектов Minecraft</span>
+        </span>
+      </a>
+      <nav class="main-nav">
+        <a class="nav-link" href="./">Каталог</a>
+        <a class="nav-link" href="./messenger.html">💬 Мессенджер</a>
+        <a class="nav-link primary" href="./submit.html">＋ Добавить</a>
+        <button class="menu-btn" id="menu-btn" type="button" aria-label="Открыть меню" aria-expanded="false">☰ Меню</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="msng-wrap">
+    <div class="msng-top">
+      <div class="msng-apps" role="tablist" aria-label="Мессенджеры">
+        <button class="msng-app-btn active" data-app="tg" type="button">✈️ Telegram</button>
+        <button class="msng-app-btn" data-app="vk" type="button">🅥 VK</button>
+      </div>
+      <button class="msng-name" id="msng-name" type="button" title="Нажми, чтобы сменить имя">👤 Гость</button>
+    </div>
+
+    <!-- ==================== TELEGRAM ==================== -->
+    <section class="tg-app" id="tg-app" aria-label="Telegram">
+      <aside class="tg-side" id="tg-side">
+        <div class="tg-search">
+          <input id="tg-search" type="text" placeholder="Поиск чатов, групп, каналов…" autocomplete="off" />
+        </div>
+        <div class="tg-folders" id="tg-folders">
+          <button data-f="all" class="active" type="button">Все</button>
+          <button data-f="chat" type="button">Чаты</button>
+          <button data-f="group" type="button">Группы</button>
+          <button data-f="channel" type="button">Каналы</button>
+        </div>
+        <div class="tg-list" id="tg-list">
+          <div class="tg-list-hint">Загружаю чаты…</div>
+        </div>
+      </aside>
+
+      <section class="tg-chat" id="tg-chat">
+        <div class="tg-empty" id="tg-empty">💬 Выбери чат, группу или канал слева</div>
+        <div class="tg-chat-inner" id="tg-chat-inner" hidden>
+          <div class="tg-chat-head">
+            <button class="tg-back" id="tg-back" type="button" aria-label="Назад к списку">←</button>
+            <div class="tg-avatar" id="tg-avatar">💬</div>
+            <div>
+              <div class="tg-chat-name" id="tg-chat-name">—</div>
+              <div class="tg-chat-sub" id="tg-chat-sub">—</div>
+            </div>
+          </div>
+          <div class="tg-messages" id="tg-messages"></div>
+          <form class="tg-input" id="tg-form">
+            <input id="tg-text" type="text" placeholder="Написать сообщение…" autocomplete="off" maxlength="2000" />
+            <button type="submit" aria-label="Отправить">➤</button>
+          </form>
+        </div>
+      </section>
+    </section>
+
+    <!-- ==================== VK ==================== -->
+    <section class="vk-app" id="vk-app" aria-label="VK" hidden>
+      <aside class="vk-side">
+        <button class="vk-nav active" data-tab="feed" type="button">📰 Лента</button>
+        <button class="vk-nav" data-tab="photos" type="button">🖼️ Фотографии</button>
+      </aside>
+      <section class="vk-main">
+        <div class="vk-composer" id="vk-composer">
+          <div class="vk-comp-head">
+            <div class="vk-avatar" id="vk-comp-avatar">Г</div>
+            <textarea id="vk-text" placeholder="Что у тебя нового? Напиши пост или подпись к фото…" maxlength="2000"></textarea>
+          </div>
+          <div class="vk-comp-bar">
+            <label class="vk-attach">📷 Фото<input type="file" id="vk-file" accept="image/*" hidden /></label>
+            <img class="vk-preview" id="vk-preview" alt="Превью" hidden />
+            <button class="vk-publish" id="vk-publish" type="button">Опубликовать</button>
+          </div>
+        </div>
+        <div class="vk-feed" id="vk-feed"></div>
+        <div class="vk-photos" id="vk-photos" hidden></div>
+      </section>
+    </section>
+  </main>
+
+  <div class="lightbox" id="lightbox">
+    <button class="lightbox-close" id="lightbox-close" type="button" aria-label="Закрыть">✕</button>
+    <img id="lightbox-img" alt="" />
+    <div class="lightbox-cap" id="lightbox-cap"></div>
+  </div>
+
+  <script src="./js/menu.js"></script>
+  <script src="./js/messenger.js"></script>
+</body>
+</html>

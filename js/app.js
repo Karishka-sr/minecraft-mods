@@ -416,6 +416,25 @@ function toast(msg) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const params = new URLSearchParams(location.search);
+  if (params.get("cat") && CATEGORIES[params.get("cat")]) state.category = params.get("cat");
+  if (params.get("type") && TYPES[params.get("type")]) state.type = params.get("type");
+
+  window.MCFilter = {
+    setType(t) {
+      if (!TYPES[t]) return;
+      state.type = t;
+      renderFilters();
+      render();
+    },
+    setCategory(c) {
+      if (!CATEGORIES[c]) return;
+      state.category = c;
+      renderFilters();
+      render();
+    },
+  };
+
   $("#search").addEventListener("input", (e) => {
     state.search = e.target.value;
     render();

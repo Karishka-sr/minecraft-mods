@@ -5,6 +5,9 @@ const KEYS = {
   reviews: (projectId) => `reviews:${projectId}`,
   file: (key) => `file:${key}`,
   meta: (key) => `meta:${key}`,
+  tgChats: "tg:chats",
+  tgMsgs: (chatId) => `tg:msgs:${chatId}`,
+  vkPosts: "vk:posts",
 };
 
 const MAX_UPLOAD = 25 * 1024 * 1024; // KV value limit
@@ -239,6 +242,224 @@ async function handleAddReview(request, env) {
   return json({ ok: true, review }, 201);
 }
 
+// ---------- Мессенджер: Telegram-стиль ----------
+function tgDefaultChats() {
+  return [
+    { id: "saved", name: "Избранное", type: "chat", emoji: "📝" },
+    { id: "friends", name: "Друзья", type: "chat", emoji: "👥" },
+    { id: "survival", name: "Выживание", type: "group", emoji: "🏕️", members: 128 },
+    { id: "mods", name: "Моды и сборки", type: "group", emoji: "⚙️", members: 342 },
+    { id: "news", name: "Новости MC Mods", type: "channel", emoji: "📢", members: 1204 },
+    { id: "updates", name: "Обновления сайта", type: "channel", emoji: "🚀", members: 815 },
+  ];
+}
+
+function tgDefaultMessages() {
+  const t = Date.now();
+  return {
+    saved: [
+      { id: "s1", author: "Я", text: "Проверить новые моды для 1.20.1", ts: t - 86400000 },
+    ],
+    friends: [
+      { id: "f1", author: "Alex", text: "Го играть вечером на сервере?", ts: t - 3600000 },
+      { id: "f2", author: "Ты", text: "Давай! В 20:00 по МСК?", ts: t - 3500000 },
+    ],
+    survival: [
+      { id: "g1", author: "KraftMaster", text: "Кто хочет строить город на выживании?", ts: t - 5400000 },
+      { id: "g2", author: "MikooBuilds", text: "Я в деле, могу сделать стены и башни 🏰", ts: t - 5300000 },
+      { id: "g3", author: "NightWalker", text: "Только не забудь фонари, а то мобы замучают 😅", ts: t - 5200000 },
+    ],
+    mods: [
+      { id: "m1", author: "RedEngineer", text: "Вышла новая сборка модов — 60 модов, всё летает 💨", ts: t - 7200000 },
+      { id: "m2", author: "GunSmith57", text: "Добавьте Firearms, с ним PvP намного интереснее", ts: t - 7100000 },
+    ],
+    news: [
+      { id: "n1", author: "Админ", text: "📢 На сайт добавили раздел «Мессенджер» — общайтесь!", ts: t - 1800000 },
+      { id: "n2", author: "Админ", text: "🔥 Ищем авторов карт и модов для каталога", ts: t - 1700000 },
+    ],
+    updates: [
+      { id: "u1", author: "Админ", text: "🚀 Версия 2 сайта: загрузка файлов, отзывы и окно проекта", ts: t - 400000 },
+    ],
+  };
+}
+
+async function getTgChats(env) {
+  const raw = await env.MC.get(KEYS.tgChats);
+  if (raw) {
+    try {
+      const a = JSON.parse(raw);
+      if (Array.isArray(a) && a.length) return a;
+    } catch {}
+  }
+  const chats = tgDefaultChats();
+  const msgs = tgDefaultMessages();
+  await Promise.all([
+    env.MC.put(KEYS.tgChats, JSON.stringify(chats)),
+    ...Object.entries(msgs).map(([cid, arr]) => env.MC.put(KEYS.tgMsgs(cid), JSON.stringify(arr))),
+  ]);
+  return chats;
+}
+
+async function getTgMessages(env, chatId) {
+  const raw = await env.MC.get(KEYS.tgMsgs(chatId));
+  if (!raw) return [];
+  try {
+    const a = JSON.parse(raw);
+    return Array.isArray(a) ? a : [];
+  } catch {
+    return [];
+  }
+}
+
+async function handleTgMessagesGet(env, chatId) {
+  if (!chatId) return json({ ok: false, error: "no_chat" }, 400);
+  const chats = await getTgChats(env);
+  if (!chats.some((c) => c.id === chatId)) return json({ ok: false, error: "chat_not_found" }, 404);
+  return json({ ok: true, messages: await getTgMessages(env, chatId) });
+}
+
+async function handleTgMessagesPost(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "bad_json" }, 400);
+  }
+  const chatId = clean(body.chat, 40);
+  const author = clean(body.author, 40) || "Гость";
+  const text = clean(body.text, 2000);
+  if (!chatId || !text) return json({ ok: false, error: "missing_fields" }, 400);
+  const chats = await getTgChats(env);
+  if (!chats.some((c) => c.id === chatId)) return json({ ok: false, error: "chat_not_found" }, 404);
+
+  let msgs = await getTgMessages(env, chatId);
+  const message = {
+    id: crypto.randomUUID().replace(/-/g, "").slice(0, 12),
+    author,
+    text,
+    ts: Date.now(),
+  };
+  msgs.push(message);
+  if (msgs.length > 500) msgs = msgs.slice(-500);
+  await env.MC.put(KEYS.tgMsgs(chatId), JSON.stringify(msgs));
+  return json({ ok: true, message }, 201);
+}
+
+// ---------- Мессенджер: VK-стиль ----------
+function svgPhoto(title, emoji, c1, c2) {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500">` +
+    `<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
+    `<stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/>` +
+    `</linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/>` +
+    `<text x="50%" y="46%" font-size="140" text-anchor="middle">${emoji}</text>` +
+    `<text x="50%" y="63%" font-size="32" fill="#ffffff" font-family="Arial" text-anchor="middle">${title}</text>` +
+    `</svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+function vkDefaultPosts() {
+  const t = Date.now();
+  return [
+    {
+      id: "vk1",
+      author: "MikooBuilds",
+      text: "Построил новый замок на выживании 🏰 Как вам? Строил 3 дня, внутри есть тайная комната 👀",
+      image: svgPhoto("Замок на выживании", "🏰", "#2c3e50", "#4ca1af"),
+      ts: t - 3600000,
+      likes: 12,
+    },
+    {
+      id: "vk2",
+      author: "GunSmith57",
+      text: "Ночные тесты нового оружия в шахте 🔫 Что думаете?",
+      image: svgPhoto("Тесты оружия", "🔫", "#232526", "#414345"),
+      ts: t - 7200000,
+      likes: 8,
+    },
+    {
+      id: "vk3",
+      author: "WizardOfBlocks",
+      text: "Просто скриншот заката над нашей базой. Ничего не добавлял, честно ✨",
+      image: svgPhoto("Закат над базой", "🌅", "#ff7e5f", "#feb47b"),
+      ts: t - 10800000,
+      likes: 21,
+    },
+    {
+      id: "vk4",
+      author: "RedEngineer",
+      text: "Собрал автоматическую ферму — 100% автоматизация, ни одного мода, только редстоун ⚙️",
+      ts: t - 14400000,
+      likes: 5,
+    },
+  ];
+}
+
+async function getVkPosts(env) {
+  const raw = await env.MC.get(KEYS.vkPosts);
+  if (raw) {
+    try {
+      const a = JSON.parse(raw);
+      if (Array.isArray(a) && a.length) return a;
+    } catch {}
+  }
+  const posts = vkDefaultPosts();
+  await env.MC.put(KEYS.vkPosts, JSON.stringify(posts));
+  return posts;
+}
+
+function isAllowedImage(s) {
+  return s.startsWith("http://") || s.startsWith("https://") || s.startsWith("/api/file/") || s.startsWith("data:image/");
+}
+
+async function handleVkPostsPost(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "bad_json" }, 400);
+  }
+  const author = clean(body.author, 40) || "Гость";
+  const text = clean(body.text, 2000);
+  let image = typeof body.image === "string" ? body.image.trim() : "";
+  if (image.length > 200000 || (image && !isAllowedImage(image))) image = "";
+
+  if (!text && !image) return json({ ok: false, error: "empty_post" }, 400);
+
+  const posts = await getVkPosts(env);
+  const post = {
+    id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    author,
+    text,
+    image: image || undefined,
+    ts: Date.now(),
+    likes: 0,
+  };
+  if (!post.image) delete post.image;
+
+  posts.unshift(post);
+  if (posts.length > 200) posts.length = 200;
+  await env.MC.put(KEYS.vkPosts, JSON.stringify(posts));
+  return json({ ok: true, post }, 201);
+}
+
+async function handleVkLike(request, env) {
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "bad_json" }, 400);
+  }
+  const id = clean(body.id, 60);
+  if (!id) return json({ ok: false, error: "no_post" }, 400);
+  const posts = await getVkPosts(env);
+  const post = posts.find((p) => p.id === id);
+  if (!post) return json({ ok: false, error: "post_not_found" }, 404);
+  post.likes = (Number(post.likes) || 0) + 1;
+  await env.MC.put(KEYS.vkPosts, JSON.stringify(posts));
+  return json({ ok: true, likes: post.likes });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -251,7 +472,7 @@ export default {
 
     try {
       if (request.method === "GET" && path === "/") {
-        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews"] });
+        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews", "/api/tg/chats", "/api/tg/messages", "/api/vk/posts", "/api/vk/like"] });
       }
 
       if (request.method === "GET" && path === "/api/projects") {
@@ -276,6 +497,30 @@ export default {
 
       if (request.method === "POST" && path === "/api/reviews") {
         return handleAddReview(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/tg/chats") {
+        return json({ ok: true, chats: await getTgChats(env) });
+      }
+
+      if (request.method === "GET" && path === "/api/tg/messages") {
+        return handleTgMessagesGet(env, url.searchParams.get("chat"));
+      }
+
+      if (request.method === "POST" && path === "/api/tg/messages") {
+        return handleTgMessagesPost(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/vk/posts") {
+        return json({ ok: true, posts: await getVkPosts(env) });
+      }
+
+      if (request.method === "POST" && path === "/api/vk/posts") {
+        return handleVkPostsPost(request, env);
+      }
+
+      if (request.method === "POST" && path === "/api/vk/like") {
+        return handleVkLike(request, env);
       }
 
       return json({ ok: false, error: "not_found" }, 404);
