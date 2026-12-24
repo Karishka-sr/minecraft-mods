@@ -27,7 +27,7 @@
 | GET | `/api/tg/chats` | чаты/группы/каналы MineGram |
 | GET | `/api/tg/messages?chat=<id>` | сообщения чата |
 | POST | `/api/tg/messages` | отправить сообщение (`chat, author, text`) |
-| GET | `/api/vk/posts` | посты VK-ленты |
+| GET | `/api/vk/posts` | посты ленты |
 | POST | `/api/vk/posts` | создать пост (`author, text, image`) |
 | POST | `/api/vk/like` | лайк поста (`id`) |
 
@@ -37,7 +37,7 @@
 
 - `index.html` — каталог: фильтры по типу/теме, поиск, карточки.
 - `submit.html` — публикация проекта: выбор файла (`.jar`, `.zip`, `.mcworld`, `.mcpack`, `.mcaddon`, `.mrpack`, `.litematic`, `.schematic` и др.) + скриншоты.
-- `messenger.html` — мессенджер: **MineGram** (чаты, группы, каналы, сообщения) со встроенным разделом **VK · Лента** (посты, фотографии с подписями, лайки). Глубокие ссылки: `messenger.html?chat=survival`, `messenger.html?vk=feed` (или `?vk=photos`).
+- `messenger.html` — мессенджер: **MineGram** (чаты, группы, каналы, сообщения) со вкладкой **Лента** в ряду фильтров (посты, фотографии с подписями, лайки). Глубокие ссылки: `messenger.html?chat=survival`, `messenger.html?vk=feed` (или `?vk=photos`).
 - Окно проекта: **сверху скриншоты → описание → тема → «Скачать» → отзывы**.
 - **Меню** (кнопка «☰ Меню» в шапке): все вкладки — разделы, типы проектов и темы. Шапка с меню плавно скрывается при скролле вниз и возвращается при скролле вверх.
 

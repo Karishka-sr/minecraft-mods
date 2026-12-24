@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>MineGram — мессенджер | MC Mods &amp; Maps</title>
-  <meta name="description" content="MineGram — мессенджер MC Mods & Maps: чаты, группы, каналы и встроенная VK-лента с постами и фотографиями." />
+  <meta name="description" content="MineGram — мессенджер MC Mods & Maps: чаты, группы, каналы и лента с постами и фотографиями." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='32' height='32' fill='%236fbf3f'/%3E%3Crect x='32' width='32' height='32' fill='%238bd54f'/%3E%3Crect y='32' width='32' height='32' fill='%235a4a33'/%3E%3Crect x='32' y='32' width='32' height='32' fill='%236b5940'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -46,17 +46,7 @@
           <button data-f="chat" type="button">Чаты</button>
           <button data-f="group" type="button">Группы</button>
           <button data-f="channel" type="button">Каналы</button>
-        </div>
-
-        <div class="tg-vk" id="tg-vk" role="button" tabindex="0">
-          <div class="tg-avatar tg-vk-avatar">VK</div>
-          <div class="tg-item-main">
-            <div class="tg-item-top">
-              <span class="tg-vk-name">VK · Лента</span>
-              <span class="tg-item-time">раздел</span>
-            </div>
-            <div class="tg-vk-sub">Посты, фотографии и лайки</div>
-          </div>
+          <button data-f="feed" type="button">Лента</button>
         </div>
 
         <div class="tg-list" id="tg-list">
@@ -65,7 +55,7 @@
       </aside>
 
       <section class="tg-chat" id="tg-chat">
-        <div class="tg-empty" id="tg-empty">💬 Выбери чат, группу или канал слева — или открой «VK · Лента»</div>
+        <div class="tg-empty" id="tg-empty">💬 Выбери чат, группу или канал слева — или открой «Лента»</div>
         <div class="tg-chat-inner" id="tg-chat-inner" hidden>
           <div class="tg-chat-head">
             <button class="tg-back" id="tg-back" type="button" aria-label="Назад к списку">←</button>
@@ -83,10 +73,10 @@
         </div>
       </section>
 
-      <!-- VK-лента как раздел внутри MineGram -->
-      <section class="vk-pane" id="vk-pane" hidden aria-label="VK Лента">
+      <!-- Лента (посты, фото, лайки) как вкладка внутри MineGram -->
+      <section class="vk-pane" id="vk-pane" hidden aria-label="Лента">
         <div class="vk-pane-head">
-          <div class="vk-pane-title"><span class="vk-badge">VK</span> Лента</div>
+          <button class="tg-back" id="vk-back" type="button" aria-label="Назад к списку">←</button>
           <div class="vk-pane-tabs">
             <button class="vk-nav active" data-tab="feed" type="button">📰 Лента</button>
             <button class="vk-nav" data-tab="photos" type="button">🖼️ Фотографии</button>

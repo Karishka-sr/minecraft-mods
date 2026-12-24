@@ -180,7 +180,7 @@ function tgOpen(id) {
   if (!chat) return;
   $("#vk-pane").hidden = true;
   $("#tg-chat").hidden = false;
-  $("#tg-vk").classList.remove("active");
+  tgMarkFolder(TG.filter);
   TG.current = id;
   TG.seen[id] = Date.now();
   tgSaveSeen();
@@ -444,13 +444,17 @@ function closeLightbox() {
   $("#lightbox-img").removeAttribute("src");
 }
 
-/* ---------- VK-лента как раздел внутри MineGram ---------- */
+/* ---------- Вкладка «Лента» внутри MineGram ---------- */
+function tgMarkFolder(f) {
+  $("#tg-folders").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x.dataset.f === f));
+}
+
 function vkOpen(tab) {
   if (tab === "feed" || tab === "photos") VK.tab = tab;
   $("#tg-chat").hidden = true;
   $("#vk-pane").hidden = false;
   $("#tg-app").classList.add("chat-open");
-  $("#tg-vk").classList.add("active");
+  tgMarkFolder("feed");
   document.querySelectorAll(".vk-nav").forEach((x) => x.classList.toggle("active", x.dataset.tab === VK.tab));
   TG.current = null;
   clearInterval(TG.timer);
@@ -465,13 +469,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
   $("#tg-chat").hidden = false;
   $("#vk-pane").hidden = true;
-  $("#tg-vk").addEventListener("click", () => vkOpen());
-  $("#tg-vk").addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      vkOpen();
-    }
-  });
   $("#msng-name").addEventListener("click", changeName);
 
   // Чаты MineGram
@@ -481,11 +478,25 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#tg-folders").querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
+      if (b.dataset.f === "feed") {
+        vkOpen();
+        return;
+      }
       TG.filter = b.dataset.f;
-      $("#tg-folders").querySelectorAll("button").forEach((x) => x.classList.toggle("active", x === b));
+      tgMarkFolder(TG.filter);
+      $("#vk-pane").hidden = true;
+      $("#tg-chat").hidden = false;
+      $("#tg-app").classList.remove("chat-open");
       tgRenderList();
     })
   );
+  $("#vk-back").addEventListener("click", () => {
+    $("#tg-app").classList.remove("chat-open");
+    $("#vk-pane").hidden = true;
+    $("#tg-chat").hidden = false;
+    tgMarkFolder(TG.filter);
+    tgRenderList();
+  });
   $("#tg-form").addEventListener("submit", tgSend);
   $("#tg-back").addEventListener("click", () => {
     $("#tg-app").classList.remove("chat-open");
