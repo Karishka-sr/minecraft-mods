@@ -1,7 +1,0 @@
-# ads.txt для MC Mods & Maps
-# Раскомментируй и подставь свой ID после подключения рекламной сети.
-#
-# Google AdSense (pub-XXXXXXXXXXXXXXXX — из настроек AdSense):
-# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
-#
-# Яндекс РСЯ (если сеть требует строку — уточни в кабинете РСЯ).

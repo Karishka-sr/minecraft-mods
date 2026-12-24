@@ -524,7 +524,7 @@ a:hover { text-decoration: underline; }
 ::-webkit-scrollbar-track { background: var(--bg-0); }
 ::-webkit-scrollbar-thumb { background: var(--border-light); border-radius: 6px; }
 ::-webkit-scrollbar-thumb:hover { background: #4a5668; }
-/* ================= v2: галерея, отзывы, реклама, загрузка файла ================= */
+/* ================= v2: галерея, отзывы, загрузка файла ================= */
 
 /* --- Card cover --- */
 .card-head.has-cover { background-size: cover; background-position: center; }
@@ -615,29 +615,6 @@ a:hover { text-decoration: underline; }
   font-size: 24px; line-height: 1; color: var(--border-light); padding: 0 1px;
 }
 .star-picker button.on { color: var(--gold); }
-
-/* --- Ad slots --- */
-.ad-slot {
-  display: none;
-  margin: 14px 0;
-  padding: 10px;
-  border: 1px dashed var(--border);
-  border-radius: var(--radius);
-  background: rgba(255,255,255,0.02);
-  text-align: center;
-  min-height: 60px;
-}
-.ad-slot.ad-filled { display: block; }
-.ad-slot::before {
-  content: "РЕКЛАМА";
-  display: block;
-  font-size: 10px;
-  letter-spacing: 1.5px;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-.ad-slot ins, .ad-slot iframe { max-width: 100%; }
-.container > .ad-slot { margin: 18px auto; }
 
 /* --- Submit file inputs --- */
 .file-box {

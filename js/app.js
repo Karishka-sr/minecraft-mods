@@ -307,8 +307,6 @@ function openModal(p) {
             <button class="btn btn-ghost btn-tiny" type="submit" id="rv-send">Оставить отзыв</button>
           </form>
         </section>
-
-        <div class="ad-slot" data-slot="modal"></div>
       </div>
     </div>`;
 
@@ -330,8 +328,6 @@ function openModal(p) {
     }
   });
   $("#modal-dl").addEventListener("click", () => downloadProject(p));
-
-  if (window.MCAds) window.MCAds.fill(backdrop);
 
   loadReviews(p.id);
   setupReviewForm(p.id);
