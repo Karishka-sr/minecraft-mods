@@ -12,7 +12,10 @@
 - **Хранилище** — Cloudflare KV namespace `mc_mods` (id `231cbed8f3b44f1ea4f379003a2d3938`):
   - `projects` — JSON-массив проектов каталога;
   - `file:<key>` + `meta:<key>` — загруженные файлы и их метаданные;
-  - `reviews:<projectId>` — отзывы к проекту.
+  - `reviews:<projectId>` — отзывы к проекту;
+  - `tg:chats`, `tg:msgs:<chatId>` — чаты MineGram и их сообщения;
+  - `tg:comments:<chatId>:<msgId>` — комментарии к сообщению канала;
+  - `vk:posts`, `vk:comments:<postId>` — посты ленты и комментарии к ним.
 
 ## API воркера
 
@@ -27,9 +30,13 @@
 | GET | `/api/tg/chats` | чаты/группы/каналы MineGram |
 | GET | `/api/tg/messages?chat=<id>` | сообщения чата |
 | POST | `/api/tg/messages` | отправить сообщение (`chat, author, text`) |
+| GET | `/api/tg/comments?chat=<id>&msg=<id>` | комментарии к сообщению канала |
+| POST | `/api/tg/comments` | добавить комментарий (`chat, msg, author, text`) |
 | GET | `/api/vk/posts` | посты ленты |
 | POST | `/api/vk/posts` | создать пост (`author, text, image`) |
 | POST | `/api/vk/like` | лайк поста (`id`) |
+| GET | `/api/vk/comments?post=<id>` | комментарии к посту ленты |
+| POST | `/api/vk/comments` | добавить комментарий (`post, author, text`) |
 
 Ограничения: файл ≤ 25 МБ (лимит значения KV), скриншоты ≤ 6 шт.
 
@@ -37,7 +44,7 @@
 
 - `index.html` — каталог: фильтры по типу/теме, поиск, карточки.
 - `submit.html` — публикация проекта: выбор файла (`.jar`, `.zip`, `.mcworld`, `.mcpack`, `.mcaddon`, `.mrpack`, `.litematic`, `.schematic` и др.) + скриншоты.
-- `messenger.html` — мессенджер: **MineGram** (чаты, группы, каналы, сообщения) со вкладкой **Лента** в ряду фильтров (посты, фотографии с подписями, лайки). Глубокие ссылки: `messenger.html?chat=survival`, `messenger.html?vk=feed` (или `?vk=photos`).
+- `messenger.html` — мессенджер: **MineGram** (чаты, группы, каналы, сообщения, комментарии к сообщениям каналов) со вкладкой **Лента** в ряду фильтров (посты, фотографии с подписями, лайки, комментарии). Вёрстка подстроена под экран: на телефоне приложение занимает ровно остаток высоты, элементы не вылезают за экран. Глубокие ссылки: `messenger.html?chat=survival`, `messenger.html?vk=feed` (или `?vk=photos`).
 - Окно проекта: **сверху скриншоты → описание → тема → «Скачать» → отзывы**.
 - **Меню** (кнопка «☰ Меню» в шапке): все вкладки — разделы, типы проектов и темы. Шапка с меню плавно скрывается при скролле вниз и возвращается при скролле вверх.
 

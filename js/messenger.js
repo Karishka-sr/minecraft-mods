@@ -74,6 +74,8 @@ const TG = {
   current: null,
   timer: null,
   seen: JSON.parse(localStorage.getItem("tg_seen") || "{}"),
+  comments: {},
+  openComments: {},
   loaded: false,
 };
 
@@ -201,6 +203,16 @@ function tgOpen(id) {
   TG.timer = setInterval(tgPoll, 3000);
 }
 
+function tgCommentHTML(c) {
+  return `<div class="tg-comment">
+    <div class="tg-comment-head">
+      <span class="tg-comment-author">${esc(c.author)}</span>
+      <span class="tg-comment-time">${timeStr(c.ts)}</span>
+    </div>
+    <div class="tg-comment-text">${esc(c.text)}</div>
+  </div>`;
+}
+
 function tgRenderMessages(scrollToBottom) {
   const box = $("#tg-messages");
   const chat = tgChatById(TG.current);
@@ -211,10 +223,36 @@ function tgRenderMessages(scrollToBottom) {
     return;
   }
   const me = getMe();
+  const isChannel = chat.type === "channel";
+  const openSet = TG.openComments[chat.id];
+  const cache = TG.comments[chat.id] || {};
   box.innerHTML = msgs
     .map((m) => {
       const mine = tgIsMine(m, chat);
       const showAuthor = !mine && chat.type !== "chat";
+      const n = Number(m.comments) || 0;
+      const open = isChannel && openSet && openSet.has(m.id);
+      const list = cache[m.id];
+      const commentsBlock = open
+        ? `<div class="tg-comments" data-cbox="${esc(m.id)}">
+             <div class="tg-comments-list">${
+               list === undefined
+                 ? '<div class="tg-comment-hint">Загружаю…</div>'
+                 : list.length
+                 ? list.map(tgCommentHTML).join("")
+                 : '<div class="tg-comment-hint">Комментариев пока нет — напиши первый</div>'
+             }</div>
+             <form class="tg-comment-form" data-cmsg="${esc(m.id)}">
+               <input type="text" placeholder="Написать комментарий…" maxlength="600" autocomplete="off" />
+               <button type="submit" aria-label="Отправить">➤</button>
+             </form>
+           </div>`
+        : "";
+      const commentsBtn = isChannel
+        ? `<button class="tg-msg-cbtn${open ? " on" : ""}" data-cmsg="${esc(m.id)}" type="button">💬 ${
+            n ? "Комментарии (" + n + ")" : "Комментировать"
+          }</button>`
+        : "";
       return `
         <div class="tg-msg ${mine ? "mine" : "theirs"}">
           ${showAuthor ? `<div class="tg-msg-author">${esc(m.author)}</div>` : ""}
@@ -222,10 +260,73 @@ function tgRenderMessages(scrollToBottom) {
             <div class="tg-text">${esc(m.text)}</div>
             <div class="tg-time">${mine && me ? "Ты · " : ""}${timeStr(m.ts)}</div>
           </div>
-        </div>`;
+          ${commentsBtn}
+        </div>${commentsBlock}`;
     })
     .join("");
   if (scrollToBottom) box.scrollTop = box.scrollHeight;
+}
+
+function tgRerenderKeepScroll() {
+  const box = $("#tg-messages");
+  const top = box ? box.scrollTop : 0;
+  tgRenderMessages(false);
+  if (box) box.scrollTop = top;
+}
+
+async function tgToggleMsgComments(msgId) {
+  const chatId = TG.current;
+  if (!chatId) return;
+  const set = TG.openComments[chatId] || (TG.openComments[chatId] = new Set());
+  const opening = !set.has(msgId);
+  if (opening) set.add(msgId);
+  else set.delete(msgId);
+
+  const cache = TG.comments[chatId] || (TG.comments[chatId] = {});
+  if (opening && cache[msgId] === undefined) {
+    tgRerenderKeepScroll();
+    try {
+      const res = await fetch(
+        `${API}/api/tg/comments?chat=${encodeURIComponent(chatId)}&msg=${encodeURIComponent(msgId)}`,
+        { cache: "no-store" }
+      );
+      const data = await res.json();
+      cache[msgId] = Array.isArray(data.comments) ? data.comments : [];
+    } catch {
+      cache[msgId] = [];
+    }
+    if (TG.current === chatId) tgRerenderKeepScroll();
+    return;
+  }
+  tgRerenderKeepScroll();
+}
+
+async function tgSendComment(form) {
+  const chatId = TG.current;
+  const msgId = form.dataset.cmsg;
+  const input = form.querySelector("input");
+  const text = input ? input.value.trim() : "";
+  if (!chatId || !msgId || !text) return;
+  const me = askName();
+  input.disabled = true;
+  try {
+    const res = await fetch(API + "/api/tg/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat: chatId, msg: msgId, author: me, text }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "error");
+    const cache = TG.comments[chatId] || (TG.comments[chatId] = {});
+    (cache[msgId] = cache[msgId] || []).push(data.comment);
+    const msg = (TG.msgs[chatId] || []).find((m) => m.id === msgId);
+    if (msg) msg.comments = data.count;
+    tgRerenderKeepScroll();
+  } catch (e) {
+    if (input) input.disabled = false;
+    toast("Не удалось отправить комментарий");
+    console.error(e);
+  }
 }
 
 async function tgPoll() {
@@ -280,6 +381,8 @@ const VK = {
   tab: "feed",
   file: null,
   loaded: false,
+  comments: {},
+  openComments: new Set(),
   liked: new Set(JSON.parse(localStorage.getItem("vk_liked") || "[]")),
 };
 
@@ -302,6 +405,16 @@ async function vkLoad() {
   }
 }
 
+function vkCommentHTML(c) {
+  return `<div class="vk-comment">
+    <div class="vk-comment-head">
+      <span class="vk-comment-author">${esc(c.author)}</span>
+      <span class="vk-comment-time">${timeStr(c.ts)}</span>
+    </div>
+    <div class="vk-comment-text">${esc(c.text)}</div>
+  </div>`;
+}
+
 function vkPostHTML(p) {
   const liked = VK.liked.has(p.id);
   const letter = (p.author || "?").charAt(0).toUpperCase();
@@ -313,11 +426,29 @@ function vkPostHTML(p) {
   const body = p.image
     ? `<div class="vk-post-caption">${esc(p.text)}</div>`
     : `<div class="vk-post-text">${esc(p.text)}</div>`;
+  const n = Number(p.comments) || 0;
+  const open = VK.openComments.has(p.id);
+  const list = VK.comments[p.id];
+  const commentsHTML = open
+    ? `<div class="vk-comments" data-cbox="${esc(p.id)}">
+         <div class="vk-comments-list">${
+           list === undefined
+             ? '<div class="vk-comment-hint">Загружаю…</div>'
+             : list.length
+             ? list.map(vkCommentHTML).join("")
+             : '<div class="vk-comment-hint">Комментариев пока нет — напиши первый</div>'
+         }</div>
+         <form class="vk-comment-form" data-cpost="${esc(p.id)}">
+           <input type="text" placeholder="Написать комментарий…" maxlength="600" autocomplete="off" />
+           <button type="submit">Отправить</button>
+         </form>
+       </div>`
+    : "";
   return `
     <article class="vk-post" data-id="${esc(p.id)}">
       <div class="vk-post-head">
         <div class="vk-avatar">${esc(letter)}</div>
-        <div>
+        <div class="vk-post-head-text">
           <div class="vk-post-author">${esc(p.author)}</div>
           <div class="vk-post-time">${timeStr(p.ts)}${p.image ? " · фото" : ""}</div>
         </div>
@@ -326,8 +457,58 @@ function vkPostHTML(p) {
       ${body}
       <div class="vk-post-actions">
         <button class="vk-like${liked ? " on" : ""}" data-like="${esc(p.id)}" type="button">❤️ <span>${Number(p.likes) || 0}</span></button>
+        <button class="vk-cbtn${open ? " on" : ""}" data-cbtn="${esc(p.id)}" type="button">💬 ${
+          n ? "Комментарии (" + n + ")" : "Комментировать"
+        }</button>
       </div>
+      ${commentsHTML}
     </article>`;
+}
+
+async function vkToggleComments(postId) {
+  if (VK.openComments.has(postId)) {
+    VK.openComments.delete(postId);
+    vkRender();
+    return;
+  }
+  VK.openComments.add(postId);
+  if (VK.comments[postId] === undefined) {
+    vkRender();
+    try {
+      const res = await fetch(`${API}/api/vk/comments?post=${encodeURIComponent(postId)}`, { cache: "no-store" });
+      const data = await res.json();
+      VK.comments[postId] = Array.isArray(data.comments) ? data.comments : [];
+    } catch {
+      VK.comments[postId] = [];
+    }
+  }
+  vkRender();
+}
+
+async function vkSendComment(form) {
+  const postId = form.dataset.cpost;
+  const input = form.querySelector("input");
+  const text = input ? input.value.trim() : "";
+  if (!postId || !text) return;
+  const me = askName();
+  input.disabled = true;
+  try {
+    const res = await fetch(API + "/api/vk/comments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ post: postId, author: me, text }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || "error");
+    (VK.comments[postId] = VK.comments[postId] || []).push(data.comment);
+    const post = VK.posts.find((p) => p.id === postId);
+    if (post) post.comments = data.count;
+    vkRender();
+  } catch (e) {
+    if (input) input.disabled = false;
+    toast("Не удалось отправить комментарий");
+    console.error(e);
+  }
 }
 
 function vkRender() {
@@ -503,6 +684,16 @@ document.addEventListener("DOMContentLoaded", () => {
     tgRenderList();
   });
   on("#tg-form", "submit", tgSend);
+  on("#tg-messages", "click", (e) => {
+    const btn = e.target.closest(".tg-msg-cbtn");
+    if (btn) tgToggleMsgComments(btn.dataset.cmsg);
+  });
+  on("#tg-messages", "submit", (e) => {
+    if (e.target.classList.contains("tg-comment-form")) {
+      e.preventDefault();
+      tgSendComment(e.target);
+    }
+  });
   on("#tg-back", "click", () => {
     $("#tg-app")?.classList.remove("chat-open");
     TG.current = null;
@@ -524,8 +715,19 @@ document.addEventListener("DOMContentLoaded", () => {
       vkLike(likeBtn.dataset.like);
       return;
     }
+    const cbtn = e.target.closest("[data-cbtn]");
+    if (cbtn) {
+      vkToggleComments(cbtn.dataset.cbtn);
+      return;
+    }
     const media = e.target.closest(".vk-post-media");
     if (media) openLightbox(media.dataset.full, media.dataset.cap, media.dataset.author);
+  });
+  on("#vk-feed", "submit", (e) => {
+    if (e.target.classList.contains("vk-comment-form")) {
+      e.preventDefault();
+      vkSendComment(e.target);
+    }
   });
   on("#vk-photos", "click", (e) => {
     const card = e.target.closest(".vk-photo");

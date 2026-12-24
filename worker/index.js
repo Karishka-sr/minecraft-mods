@@ -7,7 +7,9 @@ const KEYS = {
   meta: (key) => `meta:${key}`,
   tgChats: "tg:chats",
   tgMsgs: (chatId) => `tg:msgs:${chatId}`,
+  tgComments: (chatId, msgId) => `tg:comments:${chatId}:${msgId}`,
   vkPosts: "vk:posts",
+  vkComments: (postId) => `vk:comments:${postId}`,
 };
 
 const MAX_UPLOAD = 25 * 1024 * 1024; // KV value limit
@@ -31,6 +33,29 @@ function json(data, status = 200) {
 
 function clean(v, max) {
   return String(v ?? "").trim().slice(0, max);
+}
+
+async function readArray(env, key) {
+  const raw = await env.MC.get(key);
+  if (!raw) return [];
+  try {
+    const a = JSON.parse(raw);
+    return Array.isArray(a) ? a : [];
+  } catch {
+    return [];
+  }
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function newId() {
+  return crypto.randomUUID().replace(/-/g, "").slice(0, 12);
 }
 
 const TRANSLIT = {
@@ -460,6 +485,73 @@ async function handleVkLike(request, env) {
   return json({ ok: true, likes: post.likes });
 }
 
+// ---------- Комментарии к постам ленты ----------
+const MAX_COMMENT = 600;
+const MAX_COMMENTS = 300;
+
+async function handleVkCommentsGet(env, postId) {
+  const id = clean(postId, 60);
+  if (!id) return json({ ok: false, error: "no_post" }, 400);
+  return json({ ok: true, comments: await readArray(env, KEYS.vkComments(id)) });
+}
+
+async function handleVkCommentPost(request, env) {
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, error: "bad_json" }, 400);
+  const postId = clean(body.post, 60);
+  const author = clean(body.author, 40) || "Гость";
+  const text = clean(body.text, MAX_COMMENT);
+  if (!postId || !text) return json({ ok: false, error: "missing_fields" }, 400);
+
+  const posts = await getVkPosts(env);
+  const post = posts.find((p) => p.id === postId);
+  if (!post) return json({ ok: false, error: "post_not_found" }, 404);
+
+  const comments = await readArray(env, KEYS.vkComments(postId));
+  const comment = { id: newId(), author, text, ts: Date.now() };
+  comments.push(comment);
+  if (comments.length > MAX_COMMENTS) comments.splice(0, comments.length - MAX_COMMENTS);
+  await env.MC.put(KEYS.vkComments(postId), JSON.stringify(comments));
+
+  post.comments = comments.length;
+  await env.MC.put(KEYS.vkPosts, JSON.stringify(posts));
+  return json({ ok: true, comment, count: comments.length }, 201);
+}
+
+// ---------- Комментарии к сообщениям каналов ----------
+async function handleTgCommentsGet(env, chatId, msgId) {
+  const chat = clean(chatId, 40);
+  const msg = clean(msgId, 40);
+  if (!chat || !msg) return json({ ok: false, error: "missing_fields" }, 400);
+  const chats = await getTgChats(env);
+  if (!chats.some((c) => c.id === chat)) return json({ ok: false, error: "chat_not_found" }, 404);
+  return json({ ok: true, comments: await readArray(env, KEYS.tgComments(chat, msg)) });
+}
+
+async function handleTgCommentPost(request, env) {
+  const body = await readJson(request);
+  if (!body) return json({ ok: false, error: "bad_json" }, 400);
+  const chatId = clean(body.chat, 40);
+  const msgId = clean(body.msg, 40);
+  const author = clean(body.author, 40) || "Гость";
+  const text = clean(body.text, MAX_COMMENT);
+  if (!chatId || !msgId || !text) return json({ ok: false, error: "missing_fields" }, 400);
+
+  const msgs = await getTgMessages(env, chatId);
+  const msg = msgs.find((m) => m.id === msgId);
+  if (!msg) return json({ ok: false, error: "message_not_found" }, 404);
+
+  const comments = await readArray(env, KEYS.tgComments(chatId, msgId));
+  const comment = { id: newId(), author, text, ts: Date.now() };
+  comments.push(comment);
+  if (comments.length > MAX_COMMENTS) comments.splice(0, comments.length - MAX_COMMENTS);
+  await env.MC.put(KEYS.tgComments(chatId, msgId), JSON.stringify(comments));
+
+  msg.comments = comments.length;
+  await env.MC.put(KEYS.tgMsgs(chatId), JSON.stringify(msgs));
+  return json({ ok: true, comment, count: comments.length }, 201);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -472,7 +564,7 @@ export default {
 
     try {
       if (request.method === "GET" && path === "/") {
-        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews", "/api/tg/chats", "/api/tg/messages", "/api/vk/posts", "/api/vk/like"] });
+        return json({ ok: true, service: "mcmods-api", routes: ["/api/projects", "/api/upload", "/api/file/:key", "/api/reviews", "/api/tg/chats", "/api/tg/messages", "/api/tg/comments", "/api/vk/posts", "/api/vk/like", "/api/vk/comments"] });
       }
 
       if (request.method === "GET" && path === "/api/projects") {
@@ -521,6 +613,22 @@ export default {
 
       if (request.method === "POST" && path === "/api/vk/like") {
         return handleVkLike(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/vk/comments") {
+        return handleVkCommentsGet(env, url.searchParams.get("post"));
+      }
+
+      if (request.method === "POST" && path === "/api/vk/comments") {
+        return handleVkCommentPost(request, env);
+      }
+
+      if (request.method === "GET" && path === "/api/tg/comments") {
+        return handleTgCommentsGet(env, url.searchParams.get("chat"), url.searchParams.get("msg"));
+      }
+
+      if (request.method === "POST" && path === "/api/tg/comments") {
+        return handleTgCommentPost(request, env);
       }
 
       return json({ ok: false, error: "not_found" }, 404);

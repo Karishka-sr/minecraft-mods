@@ -787,7 +787,7 @@ a:hover { text-decoration: underline; }
 
 /* ---- Адаптив мессенджера ---- */
 @media (max-width: 860px) {
-  .tg-app { grid-template-columns: 1fr; height: calc(100vh - 210px); }
+  .tg-app { grid-template-columns: 1fr; }
   .tg-app.chat-open .tg-side { display: none; }
   .tg-app:not(.chat-open) .tg-chat { display: none; }
   .tg-back { display: block; }
@@ -809,3 +809,125 @@ a:hover { text-decoration: underline; }
 .vk-pane-tabs .vk-nav { padding: 7px 12px; font-size: 14px; }
 .vk-pane-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 14px; }
 .vk-pane .vk-post, .vk-pane .vk-composer, .vk-pane .vk-empty-card { box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+
+/* ================= v4: всё вписываем в экран + комментарии ================= */
+
+/* --- Мессенджер занимает ровно остаток экрана (без вылезания за экран) --- */
+body.msng-body { height: 100vh; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.msng-body .site-header { position: static; flex: 0 0 auto; }
+body.msng-body .msng-wrap { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; padding: 12px 20px 14px; }
+body.msng-body .msng-top { flex: 0 0 auto; margin-bottom: 10px; }
+body.msng-body .tg-app { flex: 1 1 auto; min-height: 0; height: auto; }
+
+/* --- Защита от горизонтального переполнения --- */
+.tg-chat-head > div:last-child { min-width: 0; }
+.tg-chat-name, .tg-chat-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tg-input input { min-width: 0; }
+.tg-msg { min-width: 0; }
+.tg-text, .tg-comment-text { overflow-wrap: anywhere; }
+.vk-comp-head textarea { min-width: 0; }
+.vk-post-head-text { min-width: 0; }
+.vk-post-author, .vk-post-time { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vk-post-text, .vk-post-caption, .vk-comment-text { overflow-wrap: anywhere; }
+.vk-post-media img { max-height: min(420px, 55vh); }
+.vk-photos { grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+
+/* --- Комментарии в каналах MineGram --- */
+.tg-msg-cbtn {
+  align-self: flex-start; margin-top: 4px; background: transparent; border: 0;
+  color: #64b5ef; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  padding: 2px 4px; font-family: inherit;
+}
+.tg-msg.mine .tg-msg-cbtn { align-self: flex-end; }
+.tg-msg-cbtn:hover { text-decoration: underline; }
+.tg-comments { align-self: stretch; max-width: min(78%, 560px); margin: 2px 0 4px; background: #131c26; border: 1px solid #223040; border-radius: 10px; padding: 8px 10px; }
+.tg-comment { padding: 6px 0; border-bottom: 1px solid #1e2a38; }
+.tg-comment:last-child { border-bottom: 0; }
+.tg-comment-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.tg-comment-author { color: #64b5ef; font-size: 12.5px; font-weight: 700; }
+.tg-comment-time { color: #7f92a6; font-size: 11px; }
+.tg-comment-text { color: #e6edf5; font-size: 13.5px; white-space: pre-wrap; }
+.tg-comment-hint { color: #7f92a6; font-size: 12.5px; padding: 4px 0; }
+.tg-comment-form { display: flex; gap: 6px; margin-top: 8px; }
+.tg-comment-form input { flex: 1; min-width: 0; background: #0e1621; border: 1px solid #2b3948; border-radius: 999px; padding: 7px 12px; color: #e6edf5; font-size: 13px; outline: none; font-family: inherit; }
+.tg-comment-form input:focus { border-color: #64b5ef; }
+.tg-comment-form button { background: #2b5278; color: #fff; border: 0; border-radius: 50%; width: 32px; height: 32px; font-size: 14px; cursor: pointer; flex-shrink: 0; }
+.tg-comment-form button:hover { background: #3d6b8f; }
+
+/* --- Комментарии в ленте --- */
+.vk-cbtn { background: #f0f2f5; border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13.5px; font-weight: 600; color: #2a5885; cursor: pointer; font-family: inherit; }
+.vk-cbtn.on { background: #e1ecf7; color: #1c5e99; }
+.vk-cbtn:hover { filter: brightness(0.97); }
+.vk-comments { margin-top: 12px; border-top: 1px solid #e6e9ee; padding-top: 10px; }
+.vk-comments-list { display: flex; flex-direction: column; gap: 8px; }
+.vk-comment { background: #f5f7fa; border-radius: 10px; padding: 8px 10px; }
+.vk-comment-head { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.vk-comment-author { font-weight: 700; font-size: 13.5px; color: #2a5885; }
+.vk-comment-time { font-size: 11.5px; color: #818c99; }
+.vk-comment-text { font-size: 14px; color: #22262b; white-space: pre-wrap; }
+.vk-comment-hint { color: #818c99; font-size: 13px; }
+.vk-comment-form { display: flex; gap: 8px; margin-top: 10px; }
+.vk-comment-form input { flex: 1; min-width: 0; border: 1px solid #dfe3eb; border-radius: 999px; padding: 9px 14px; font-size: 14px; outline: none; font-family: inherit; color: #1c1e21; background: #fff; }
+.vk-comment-form input:focus { border-color: #4c97ff; }
+.vk-comment-form button { background: #2688eb; color: #fff; border: 0; border-radius: 999px; padding: 0 16px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: inherit; flex-shrink: 0; }
+.vk-comment-form button:hover { background: #1f7ae0; }
+
+/* --- Компактная шапка на телефонах (в одну строку навигация) --- */
+@media (max-width: 560px) {
+  .header-inner { padding: 10px 12px; gap: 8px; }
+  .brand { gap: 8px; }
+  .brand .block { width: 28px; height: 28px; }
+  .brand h1 { font-size: 10px; }
+  .brand .sub { display: none; }
+  .main-nav { gap: 2px; width: 100%; justify-content: space-between; flex-wrap: nowrap; }
+  .nav-link { padding: 7px 8px; font-size: 12.5px; white-space: nowrap; }
+  .menu-btn { padding: 7px 8px; font-size: 12.5px; white-space: nowrap; }
+}
+
+/* --- Мессенджер на телефонах --- */
+@media (max-width: 860px) {
+  body.msng-body .msng-wrap { padding: 8px 10px 10px; }
+  body.msng-body .msng-top { margin-bottom: 8px; gap: 8px; }
+  .msng-brand { font-size: 15px; }
+  .msng-brand-sub { display: none; }
+  .msng-name { padding: 7px 12px; font-size: 13.5px; }
+  .tg-app { border-radius: 12px; }
+  .tg-chat-head { padding: 10px 12px; gap: 8px; }
+  .tg-messages { padding: 12px 10px; gap: 6px; }
+  .tg-msg { max-width: 90%; }
+  .tg-comments { max-width: 100%; }
+  .tg-input { padding: 8px; gap: 6px; }
+  .tg-input input { padding: 10px 14px; font-size: 14px; }
+  .tg-input button { width: 40px; height: 40px; font-size: 16px; }
+  .vk-pane-body { padding: 10px; gap: 10px; }
+  .vk-composer, .vk-post { padding: 12px; }
+  .vk-post-media img { max-height: 46vh; }
+  .vk-photos { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+  .vk-photo img { height: 110px; }
+  .vk-comp-head { gap: 8px; }
+  .vk-comp-head textarea { min-height: 56px; }
+  .vk-comment-form button { padding: 0 12px; font-size: 13.5px; }
+}
+
+/* --- Низкие экраны (телефон в горизонтали, маленькие ноутбуки) --- */
+@media (max-height: 620px) {
+  .brand .sub, .msng-brand-sub { display: none; }
+  body.msng-body .msng-wrap { padding-top: 8px; }
+  body.msng-body .msng-top { margin-bottom: 6px; }
+  .vk-comp-head textarea { min-height: 46px; }
+  .vk-post-media img { max-height: 42vh; }
+  .tg-avatar { width: 38px; height: 38px; font-size: 18px; }
+  .tg-chat-head .tg-avatar { width: 34px; height: 34px; font-size: 16px; }
+}
+
+/* --- Список чатов: не даём длинным строкам распирать панель вбок --- */
+.tg-app { grid-template-columns: 330px minmax(0, 1fr); }
+.tg-side { min-width: 0; }
+.tg-list { min-width: 0; }
+.tg-item { min-width: 0; }
+.tg-item-top, .tg-item-bottom { min-width: 0; }
+.tg-item-name { min-width: 0; flex: 1; }
+.tg-item-preview { min-width: 0; flex: 1; }
+@media (max-width: 860px) {
+  .tg-app { grid-template-columns: minmax(0, 1fr); }
+}
