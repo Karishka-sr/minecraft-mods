@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Мессенджер — MC Mods &amp; Maps</title>
-  <meta name="description" content="Мессенджер MC Mods & Maps: Telegram-чаты, группы и каналы + VK-лента с постами и фотографиями." />
+  <title>MineGram — мессенджер | MC Mods &amp; Maps</title>
+  <meta name="description" content="MineGram — мессенджер MC Mods & Maps: чаты, группы, каналы и встроенная VK-лента с постами и фотографиями." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='32' height='32' fill='%236fbf3f'/%3E%3Crect x='32' width='32' height='32' fill='%238bd54f'/%3E%3Crect y='32' width='32' height='32' fill='%235a4a33'/%3E%3Crect x='32' y='32' width='32' height='32' fill='%236b5940'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -32,15 +32,11 @@
 
   <main class="msng-wrap">
     <div class="msng-top">
-      <div class="msng-apps" role="tablist" aria-label="Мессенджеры">
-        <button class="msng-app-btn active" data-app="tg" type="button">✈️ Telegram</button>
-        <button class="msng-app-btn" data-app="vk" type="button">🅥 VK</button>
-      </div>
+      <div class="msng-brand"><span class="msng-brand-ico">✈️</span> MineGram <span class="msng-brand-sub">мессенджер</span></div>
       <button class="msng-name" id="msng-name" type="button" title="Нажми, чтобы сменить имя">👤 Гость</button>
     </div>
 
-    <!-- ==================== TELEGRAM ==================== -->
-    <section class="tg-app" id="tg-app" aria-label="Telegram">
+    <section class="tg-app" id="tg-app" aria-label="MineGram">
       <aside class="tg-side" id="tg-side">
         <div class="tg-search">
           <input id="tg-search" type="text" placeholder="Поиск чатов, групп, каналов…" autocomplete="off" />
@@ -51,13 +47,25 @@
           <button data-f="group" type="button">Группы</button>
           <button data-f="channel" type="button">Каналы</button>
         </div>
+
+        <div class="tg-vk" id="tg-vk" role="button" tabindex="0">
+          <div class="tg-avatar tg-vk-avatar">VK</div>
+          <div class="tg-item-main">
+            <div class="tg-item-top">
+              <span class="tg-vk-name">VK · Лента</span>
+              <span class="tg-item-time">раздел</span>
+            </div>
+            <div class="tg-vk-sub">Посты, фотографии и лайки</div>
+          </div>
+        </div>
+
         <div class="tg-list" id="tg-list">
           <div class="tg-list-hint">Загружаю чаты…</div>
         </div>
       </aside>
 
       <section class="tg-chat" id="tg-chat">
-        <div class="tg-empty" id="tg-empty">💬 Выбери чат, группу или канал слева</div>
+        <div class="tg-empty" id="tg-empty">💬 Выбери чат, группу или канал слева — или открой «VK · Лента»</div>
         <div class="tg-chat-inner" id="tg-chat-inner" hidden>
           <div class="tg-chat-head">
             <button class="tg-back" id="tg-back" type="button" aria-label="Назад к списку">←</button>
@@ -74,28 +82,31 @@
           </form>
         </div>
       </section>
-    </section>
 
-    <!-- ==================== VK ==================== -->
-    <section class="vk-app" id="vk-app" aria-label="VK" hidden>
-      <aside class="vk-side">
-        <button class="vk-nav active" data-tab="feed" type="button">📰 Лента</button>
-        <button class="vk-nav" data-tab="photos" type="button">🖼️ Фотографии</button>
-      </aside>
-      <section class="vk-main">
-        <div class="vk-composer" id="vk-composer">
-          <div class="vk-comp-head">
-            <div class="vk-avatar" id="vk-comp-avatar">Г</div>
-            <textarea id="vk-text" placeholder="Что у тебя нового? Напиши пост или подпись к фото…" maxlength="2000"></textarea>
-          </div>
-          <div class="vk-comp-bar">
-            <label class="vk-attach">📷 Фото<input type="file" id="vk-file" accept="image/*" hidden /></label>
-            <img class="vk-preview" id="vk-preview" alt="Превью" hidden />
-            <button class="vk-publish" id="vk-publish" type="button">Опубликовать</button>
+      <!-- VK-лента как раздел внутри MineGram -->
+      <section class="vk-pane" id="vk-pane" hidden aria-label="VK Лента">
+        <div class="vk-pane-head">
+          <div class="vk-pane-title"><span class="vk-badge">VK</span> Лента</div>
+          <div class="vk-pane-tabs">
+            <button class="vk-nav active" data-tab="feed" type="button">📰 Лента</button>
+            <button class="vk-nav" data-tab="photos" type="button">🖼️ Фотографии</button>
           </div>
         </div>
-        <div class="vk-feed" id="vk-feed"></div>
-        <div class="vk-photos" id="vk-photos" hidden></div>
+        <div class="vk-pane-body">
+          <div class="vk-composer" id="vk-composer">
+            <div class="vk-comp-head">
+              <div class="vk-avatar" id="vk-comp-avatar">Г</div>
+              <textarea id="vk-text" placeholder="Что у тебя нового? Напиши пост или подпись к фото…" maxlength="2000"></textarea>
+            </div>
+            <div class="vk-comp-bar">
+              <label class="vk-attach">📷 Фото<input type="file" id="vk-file" accept="image/*" hidden /></label>
+              <img class="vk-preview" id="vk-preview" alt="Превью" hidden />
+              <button class="vk-publish" id="vk-publish" type="button">Опубликовать</button>
+            </div>
+          </div>
+          <div class="vk-feed" id="vk-feed"></div>
+          <div class="vk-photos" id="vk-photos" hidden></div>
+        </div>
       </section>
     </section>
   </main>

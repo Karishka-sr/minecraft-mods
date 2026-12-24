@@ -1,4 +1,4 @@
-/* Мессенджер: Telegram-чаты/группы/каналы + VK-лента/фото/посты (API — Cloudflare Worker) */
+/* MineGram: чаты/группы/каналы + встроенная VK-лента (посты/фото/лайки). API — Cloudflare Worker */
 
 const API = "https://mcmods-api.cesstudio.workers.dev";
 
@@ -112,6 +112,8 @@ async function tgLoad() {
 
     const deepChat = new URLSearchParams(location.search).get("chat");
     if (deepChat && TG.chats.some((c) => c.id === deepChat)) tgOpen(deepChat);
+    const deepVk = new URLSearchParams(location.search).get("vk");
+    if (deepVk) vkOpen(deepVk === "photos" ? "photos" : "feed");
   } catch (e) {
     TG.loaded = false;
     $("#tg-list").innerHTML = '<div class="tg-list-hint">Не удалось загрузить чаты. Обнови страницу.</div>';
@@ -176,6 +178,9 @@ function tgChatById(id) {
 function tgOpen(id) {
   const chat = tgChatById(id);
   if (!chat) return;
+  $("#vk-pane").hidden = true;
+  $("#tg-chat").hidden = false;
+  $("#tg-vk").classList.remove("active");
   TG.current = id;
   TG.seen[id] = Date.now();
   tgSaveSeen();
@@ -439,13 +444,18 @@ function closeLightbox() {
   $("#lightbox-img").removeAttribute("src");
 }
 
-/* ---------- Переключение Telegram / VK ---------- */
-function switchApp(app) {
-  const isTg = app === "tg";
-  $("#tg-app").hidden = !isTg;
-  $("#vk-app").hidden = isTg;
-  document.querySelectorAll(".msng-app-btn").forEach((b) => b.classList.toggle("active", b.dataset.app === app));
-  if (isTg) tgLoad();
+/* ---------- VK-лента как раздел внутри MineGram ---------- */
+function vkOpen(tab) {
+  if (tab === "feed" || tab === "photos") VK.tab = tab;
+  $("#tg-chat").hidden = true;
+  $("#vk-pane").hidden = false;
+  $("#tg-app").classList.add("chat-open");
+  $("#tg-vk").classList.add("active");
+  document.querySelectorAll(".vk-nav").forEach((x) => x.classList.toggle("active", x.dataset.tab === VK.tab));
+  TG.current = null;
+  clearInterval(TG.timer);
+  tgRenderList();
+  if (VK.loaded) vkRender();
   else vkLoad();
 }
 
@@ -453,14 +463,18 @@ function switchApp(app) {
 document.addEventListener("DOMContentLoaded", () => {
   paintMe();
 
-  $("#tg-app").hidden = false;
-  $("#vk-app").hidden = true;
-  document.querySelectorAll(".msng-app-btn").forEach((b) =>
-    b.addEventListener("click", () => switchApp(b.dataset.app))
-  );
+  $("#tg-chat").hidden = false;
+  $("#vk-pane").hidden = true;
+  $("#tg-vk").addEventListener("click", () => vkOpen());
+  $("#tg-vk").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      vkOpen();
+    }
+  });
   $("#msng-name").addEventListener("click", changeName);
 
-  // Telegram
+  // Чаты MineGram
   $("#tg-search").addEventListener("input", (e) => {
     TG.search = e.target.value;
     tgRenderList();
